@@ -2,11 +2,19 @@
 
 An offline studio for designing light shows for 210 tree LEDs and a separate star.
 
-**Paused prototype.** This checkpoint preserves the work completed before the pause. The show generator, estimated layout and output model have component tests. The studio page is incomplete. No device, live service or household files are needed.
+**Offline viewer baseline · 16 December 2026.** The portable page plays six example shows with a shared tree preview and LED inspector, and downloads each show as a GIF. It runs from disk with no server, network, device or household files. Feature development is paused while the connected studio is planned.
+
+## Status
+
+- **Software checks.** The show generator, estimated layout, output model, inspector, playback clock, presentation and integrated offline page have automated tests (see below).
+- **Owner acceptance.** The owner compared the viewer and the example scenes from in front of the tree and accepted it as a usable visualizer.
+- **Timing caveat (open).** Speed looked slightly different on some scenes. Strand position and playback timing are both open explanations. Task 2 times five Calibration loops in the viewer and on the tree to separate them.
+- **Six examples.** Rising Gold, Christmas Twinkle, Falling Snow, Aurora, Candy Cane and Calibration. Earlier device checks matched the installed file hashes and saw changing controller frames for all six. Those receipts stay in the private workspace.
+- **Still open on the device.** Selecting a show from Home Assistant with the studio computer offline, the star override and master brightness, behaviour over ten minutes or more, and recovery after a restart. These are unverified until Task 2 reports.
 
 ## Start here
 
-The reviewed offline viewer is on the integration branch. Claude Code owns the first assignment to close its baseline. The [connected studio task briefs](docs/connected-studio.md) cover release, device acceptance, audition and preset installation.
+This baseline contains the reviewed offline viewer. The [connected studio task briefs](docs/connected-studio.md) cover its release, device acceptance, audition and preset installation.
 
 Read [AGENTS.md](AGENTS.md) for the shared Claude and Codex workflow and [TASKS.md](TASKS.md) for interfaces, dependencies and acceptance checks. The backlog doesn't start tasks. Wait for an assignment before implementing one.
 
@@ -39,6 +47,6 @@ Open `visualizer/XMASTREE.html` directly from disk. It needs no server or networ
 
 ## Target
 
-The intended browser preview and LED inspector share a playhead. A portable HTML file should work without a server. Shows should eventually play from saved WLED presets without a companion computer. Exported GIFs are candidates for that future test. Hardware playback, Home Assistant behaviour, timing and appearance have not been verified.
+The intended browser preview and LED inspector share a playhead. A portable HTML file should work without a server. Shows should eventually play from saved WLED presets without a companion computer. The six exported GIFs are the first candidates. Appearance is owner-accepted; timing and the open device checks above are not yet verified.
 
 The layout estimates 33 wraps between heights of 0.30 and 1.70 m. These assumptions can be replaced after physical calibration. All generated GIFs, HTML bundles and hardware data stay out of version control.
