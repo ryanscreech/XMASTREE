@@ -17,18 +17,10 @@
     <div>XMASTREE<small>Light studio</small></div>
   </div>
   <button id="info" title="About this offline model"><i></i> Offline preview <span data-icon="info"></span></button>
-  <button id="tune" class="btn" aria-expanded="false" aria-controls="settings"><span data-icon="sliders"></span>Tune<span class="wide"> show</span></button>
   <button id="export" class="btn gold"><span data-icon="download"></span>Export GIF</button>
 </header>
 <main>
   <nav id="shows" aria-label="Choose a show"></nav>
-  <section id="settings" hidden aria-label="Tune current show">
-    <label>Colour shift <output id="hueVal"></output><input type="range" id="hue" min="-180" max="180" step="5"></label>
-    <label>Tree brightness <output id="lightVal"></output><input type="range" id="light" min="0" max="160"></label>
-    <label>Star brightness <output id="starVal"></output><input type="range" id="star" min="0" max="160"></label>
-    <button class="btn" id="defaults">Reset</button>
-    <button class="btn" id="done">Done</button>
-  </section>
   <div class="views">
     <section class="panel scene">
       <canvas id="tree" aria-label="Modelled tree and star. Drag horizontally to orbit."></canvas>
@@ -76,10 +68,10 @@
   <h3>Estimated geometry</h3>
   <p>210 LEDs wrap the centre pole 33 times between 0.30 and 1.70 m. LED 1 is at the bottom. Branches, glow, winding direction and viewing angle are estimates. Use the inspector for individual channel values.</p>
   <h3>Predicted output</h3>
-  <p>Both panels use the same decoded GIF frame, with colour gamma 2.2, full brightness and the 680 mA WLED limiter. The WLED estimate includes the controller and strip, and excludes the separate PWM star. These are model values, not measurements.</p>
+  <p>Both panels use the same decoded GIF frame, with colour gamma 2.2, full brightness and the 680 mA WLED limiter. The WLED estimate includes the controller and strip, and excludes the separate PWM star. These figures are estimates.</p>
   <h3>Export and timing</h3>
-  <p>Export GIF saves the selected loop as 211 × 1 pixels, including your colour and brightness adjustments. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 20 ms, so other players may run faster. Speed and loop controls affect only the preview. Controller playback still needs testing.</p>
-  <p>Use Space to play or pause, ← and → to step and Escape to clear a selection. Focus the inspector to navigate LEDs with the arrow keys.</p>
+  <p>Export GIF saves the selected loop as 211 × 1 pixels, exactly as generated. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 20 ms, so other players may run faster. Speed and loop controls affect only the preview. Controller playback still needs testing.</p>
+  <p>Use Space to play or pause, ← and → to step when the page has focus and Escape to clear a selection. Focus the inspector to navigate LEDs with the arrow keys.</p>
 </dialog>
 <script>/* simulator.js */</script>
 <script>/* tree.js */</script>
