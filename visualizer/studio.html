@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
+<title>XMASTREE · Light studio</title>
+<style>/* studio.css */</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="40" height="45" viewBox="0 0 44 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <path fill="currentColor" stroke="none" d="M22 0 Q23 7 29 8 Q23 9 22 16 Q21 9 15 8 Q21 7 22 0Z"/>
+      <path d="M19 13 9 25l11-3M25 13l10 12-11-3M15 24 6 34l14-4M29 24l9 10-14-4M11 33 2 44l20-6 20 6-9-11M22 38v10"/>
+    </svg>
+    <div>XMASTREE<small>Light studio</small></div>
+  </div>
+  <button id="info" title="About this offline model"><i></i> Offline preview <span data-icon="info"></span></button>
+  <button id="tune" class="btn" aria-expanded="false" aria-controls="settings"><span data-icon="sliders"></span>Tune<span class="wide"> show</span></button>
+  <button id="export" class="btn gold"><span data-icon="download"></span>Export GIF</button>
+</header>
+<main>
+  <nav id="shows" aria-label="Choose a show"></nav>
+  <section id="settings" hidden aria-label="Tune current show">
+    <label>Colour shift <output id="hueVal"></output><input type="range" id="hue" min="-180" max="180" step="5"></label>
+    <label>Tree brightness <output id="lightVal"></output><input type="range" id="light" min="0" max="160"></label>
+    <label>Star brightness <output id="starVal"></output><input type="range" id="star" min="0" max="160"></label>
+    <button class="btn" id="defaults">Reset</button>
+    <button class="btn" id="done">Done</button>
+  </section>
+  <div class="views">
+    <section class="panel scene">
+      <canvas id="tree" aria-label="Modelled tree and star. Drag horizontally to orbit."></canvas>
+      <div class="panelhead"><h2>Tree preview</h2><span class="badge">Estimated</span>
+        <button id="reset" title="Reset view" aria-label="Reset view"><span data-icon="reset"></span></button>
+      </div>
+      <div class="hint"><span data-icon="orbit"></span>Drag to rotate</div>
+    </section>
+    <section class="panel inspector">
+      <div class="panelhead"><h2>LED inspector</h2>
+        <div class="segment"><button id="strip" aria-pressed="true">Strip</button><button id="map" aria-pressed="false">Unrolled</button></div>
+      </div>
+      <div class="matrix"><canvas id="leds" tabindex="0" aria-label="210 LEDs from bottom to top. Select with pointer or arrow keys. Escape clears selection."></canvas></div>
+      <div id="detail"></div>
+      <div class="stats">
+        <div title="Modelled controller and strip draw, excluding star"><span data-icon="bolt"></span>WLED estimate<strong><span id="current"></span><small> / 680 mA</small></strong><div class="meter"><b></b></div></div>
+        <div title="Digital brightness retained after limiting"><span data-icon="gauge"></span>Output scale<strong id="scale"></strong><div class="meter"><b></b></div></div>
+        <div title="Modelled star PWM, separate from the digital limiter"><span data-icon="star"></span>Star duty<strong id="pwm"></strong><div class="meter"><b></b></div></div>
+      </div>
+    </section>
+  </div>
+  <section class="panel player" aria-label="Playback">
+    <div class="controls">
+      <button id="prev" title="Previous frame (←)" aria-label="Previous frame"><span data-icon="prev"></span></button>
+      <button id="play" class="gold" aria-label="Pause"></button>
+      <button id="next" title="Next frame (→)" aria-label="Next frame"><span data-icon="next"></span></button>
+    </div>
+    <div class="time" id="elapsed"></div>
+    <div class="timeline">
+      <canvas id="wave"></canvas>
+      <input type="range" id="seek" min="0" value="0" aria-label="Show frame">
+    </div>
+    <div class="time" id="duration"></div>
+    <div class="modes">
+      <select id="speed" aria-label="Preview speed" title="Preview speed only"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <button id="loop" aria-pressed="true" title="Loop preview" aria-label="Loop preview"><span data-icon="repeat"></span></button>
+    </div>
+  </section>
+  <footer><span id="desc"></span><span id="meta"></span></footer>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <form method="dialog"><button aria-label="Close"><span data-icon="close"></span></button></form>
+  <h2 id="aboutTitle">Offline preview</h2>
+  <p>This studio runs entirely in your browser. It has no connection to the tree or Home Assistant.</p>
+  <h3>Estimated geometry</h3>
+  <p>210 LEDs wrap the centre pole 33 times between 0.30 and 1.70 m. LED 1 is at the bottom. Branches, glow, winding direction and viewing angle are estimates. Use the inspector for individual channel values.</p>
+  <h3>Predicted output</h3>
+  <p>Both panels use the same decoded GIF frame, with colour gamma 2.2, full brightness and the 680 mA WLED limiter. The WLED estimate includes the controller and strip, and excludes the separate PWM star. These are model values, not measurements.</p>
+  <h3>Export and timing</h3>
+  <p>Export GIF saves the selected loop as 211 × 1 pixels, including your colour and brightness adjustments. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 20 ms, so other players may run faster. Speed and loop controls affect only the preview. Controller playback still needs testing.</p>
+  <p>Use Space to play or pause, ← and → to step and Escape to clear a selection. Focus the inspector to navigate LEDs with the arrow keys.</p>
+</dialog>
+<script>/* simulator.js */</script>
+<script>/* tree.js */</script>
+<script>/* inspector.js */</script>
+<script>const model = /* DATA */;
+/* studio.js */</script>
+</body>
+</html>
