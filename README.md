@@ -19,6 +19,22 @@ python3 -m pip install -r visualizer/requirements.txt
 sh scripts/check.sh
 ```
 
+## Build and verify the offline page
+
+From the repository root, with Playwright for Node (`playwright` or `playwright-core`) and its Chromium build:
+
+```sh
+python3 visualizer/build.py                                   # writes visualizer/XMASTREE.html and exports/
+node visualizer/tests/inspector/unit.cjs                      # LED inspector geometry and input
+node visualizer/tests/inspector/browser.cjs                   # inspector in Chromium
+node visualizer/tests/studio/clock.cjs                        # playback clock and downloads
+node visualizer/tests/studio/test.cjs                         # studio in WebKit
+node visualizer/tests/presentation/test.cjs --page visualizer/XMASTREE.html   # 1440×900 and 390×844
+node visualizer/tests/browser/test.cjs --out /tmp/xmastree-d  # integrated page, offline, downloads vs manifest
+```
+
+Open `visualizer/XMASTREE.html` directly from disk. It needs no server or network. The generated page, GIFs and test output stay out of Git.
+
 ## Target
 
 The intended browser preview and LED inspector share a playhead. A portable HTML file should work without a server. Shows should eventually play from saved WLED presets without a companion computer. Exported GIFs are candidates for that future test. Hardware playback, Home Assistant behaviour, timing and appearance have not been verified.
