@@ -1,4 +1,8 @@
-# Offline MVP assignments for Claude Code and Codex
+# Studio assignments
+
+**First assignment: Claude Code, Task 1 — close the offline viewer baseline.** Read the [current task briefs](docs/connected-studio.md) for the candidate commit, verification, handoffs and dependencies. Codex reviews the candidate. The owner joins the device checks in Task 2.
+
+## Earlier offline MVP assignments (historical)
 
 **Paused · 16 December 2026.** These are planned assignments. No worker has been dispatched. Start only after the owner resumes the offline build. This plan supersedes the original device-first sequence for the prototype.
 

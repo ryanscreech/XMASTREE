@@ -6,6 +6,8 @@ An offline studio for designing light shows for 210 tree LEDs and a separate sta
 
 ## Start here
 
+The reviewed offline viewer is on the integration branch. Claude Code owns the first assignment to close its baseline. The [connected studio task briefs](docs/connected-studio.md) cover release, device acceptance, audition and preset installation.
+
 Read [AGENTS.md](AGENTS.md) for the shared Claude and Codex workflow and [TASKS.md](TASKS.md) for interfaces, dependencies and acceptance checks. The backlog doesn't start tasks. Wait for an assignment before implementing one.
 
 ## Check a checkout
