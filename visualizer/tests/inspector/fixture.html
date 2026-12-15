@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inspector fixture</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  #wrap { width: 640px; height: 300px; position: relative; }
+  #leds { display: block; width: 100%; height: 100%; }
+</style>
+<div id="wrap"><canvas id="leds" tabindex="0"></canvas></div>
+<script src="../../inspector.js"></script>
+<script>
+  let inspector, leds, rgb = new Uint8Array(633), mode = 'strip';
+  window.selected = null;
+  window.selectedLog = [];
+  const canvas = document.getElementById('leds');
+  window.render = (nextRgb, nextMode) => {
+    if (nextRgb) rgb = Uint8Array.from(nextRgb);
+    if (nextMode) mode = nextMode;
+    inspector.draw(rgb, window.current === undefined ? -1 : window.current, mode);
+  };
+  window.setup = layout => {
+    leds = layout;
+    window.current = -1;
+    inspector = createInspector(canvas, leds, value => {
+      window.selected = value;
+      window.current = value;
+      window.selectedLog.push(value);
+      inspector.draw(rgb, value, mode);
+    });
+    inspector.draw(rgb, -1, mode);
+  };
+  window.geom = m => createInspector.geometry(leds, m, canvas.clientWidth, canvas.clientHeight)
+    .cells.map(({i, x, y, w, h, r}) => ({i, x, y, w, h, r}));
+  window.pixel = (x, y) => Array.from(canvas.getContext('2d').getImageData(x, y, 1, 1).data);
+  window.backing = () => [canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight];
+</script>
