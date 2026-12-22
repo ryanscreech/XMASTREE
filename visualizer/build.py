@@ -26,7 +26,7 @@ def build():
     data = json.dumps(dict(leds=layout(), shows=shows, starStart=256-STAR_STEPS),
                       separators=(',', ':')).replace('<', r'\u003c')
     html = (HERE/'studio.html').read_text()
-    for name in ['studio.css', 'tree.js', 'simulator.js', 'inspector.js', 'studio.js']:
+    for name in ['studio.css', 'wall.js', 'tree.js', 'simulator.js', 'inspector.js', 'studio.js']:
         html = html.replace('/* '+name+' */', (HERE/name).read_text())
     html = html.replace('/* DATA */', data)
     (HERE/'XMASTREE.html').write_text(html)

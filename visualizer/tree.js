@@ -1,8 +1,20 @@
 // A synthetic view. Only emitter positions and channel values come from the
 // show. The foliage, exposure, reflections and shadows are estimates.
+// wall.js works out the light on the wall behind the tree.
 (() => {
   'use strict';
   const {sin, cos, PI, hypot, min, max, round, sqrt} = Math;
+
+  const WALL = .60;      // metres from the centre pole to the wall
+  const FULL_LUX = 14;   // white light shown at full brightness. Fixed, and just fits a 1500 mA scene
+  const AMBIENT = .006;  // just enough to see the wall when the tree is dark
+  const PAINT = [1, .93, .80]; // matte cream
+
+  // Linear light to sRGB bytes.
+  const encoded = Uint8ClampedArray.from({length: 4097}, (_, i) => {
+    const v = i / 4096;
+    return 255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055);
+  });
 
   function surface(w, h) {
     const el = document.createElement('canvas');
@@ -117,15 +129,19 @@
     return twigs;
   }
 
-  function backdrop(ctx, w, h, s, floor) {
-    ctx.fillStyle = '#091211';
+  // The floor meets the wall at `skirting`. The wall itself is painted every frame.
+  function backdrop(ctx, w, h, s, floor, skirting) {
+    ctx.fillStyle = '#0b0a09';
     ctx.fillRect(0, 0, w, h);
-    wash(ctx, w / 2, h * .49, s * 1.65, h * .8,
-      [[0, '#233d36'], [.54, '#152822'], [1, '#0a151300']]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, skirting, w, h - skirting);
+    ctx.clip();
     wash(ctx, w / 2, floor, s * 1.12, s * .2,
-      [[0, '#364039'], [.58, '#27332a88'], [1, '#27332a00']]);
+      [[0, '#24221e'], [.58, '#1a181588'], [1, '#1a181500']]);
     wash(ctx, w / 2, floor - s * .022, s * .65, s * .083,
-      [[0, '#010705'], [.52, '#030705ca'], [1, '#02060300']]);
+      [[0, '#050403'], [.52, '#050403ca'], [1, '#04030200']]);
+    ctx.restore();
   }
 
   function stand(ctx, project, s) {
@@ -188,13 +204,61 @@
     ctx.restore();
   }
 
-  window.createTree = function createTree(canvas, leds) {
+  window.createTree = function createTree(canvas, leds, onShadows) {
     const ctx = canvas.getContext('2d', {alpha: false});
     const atlas = makeTwigs();
     const tree = growTree();
     const rows = Array.from({length: 33}, () => []);
     for (const led of leds) rows[led.row].push(led);
-    let yaw = 0, drag, view, last, selection = -1;
+    let yaw = 0, drag, view, last, selection = -1, wallOnly = false;
+
+    // Shadows depend on how the tree is turned, not on the canvas size. The front
+    // view is kept so that a reset is instant.
+    const wall = createWall(leds, tree, WALL, {x: 0, y: 1.86, z: 0});
+    const {COLS, ROWS, CELL, WHITE} = createWall;
+    const patch = surface(COLS, ROWS);
+    const pixels = patch.createImageData(COLS, ROWS);
+    let shadows = null, front = null, job = null;
+
+    function castShadows() {
+      const turned = yaw;
+      if (shadows && shadows.yaw === turned) { job = null; return; }
+      if (turned === 0 && front) { shadows = front; job = null; return; }
+      const mine = job = wall.cast(turned);
+      const work = () => {
+        if (job !== mine) return;
+        const stop = performance.now() + 8;
+        let step;
+        do step = mine.next(); while (!step.done && performance.now() < stop);
+        if (!step.done) { setTimeout(work); return; }
+        job = null;
+        shadows = {yaw: turned, sources: step.value};
+        if (turned === 0) front = shadows;
+        if (onShadows) onShadows();
+      };
+      setTimeout(work);
+    }
+
+    // Paint the wall and return its light. Until new shadows are ready the old ones
+    // stay up and there is no reading.
+    function paintWall(rgb) {
+      const lit = wall.light(shadows ? shadows.sources : [], rgb);
+      const {data} = pixels, gain = WHITE / FULL_LUX;
+      for (let j = 0; j < ROWS; ++j) {
+        let at = (ROWS - 1 - j) * COLS * 4;
+        for (let k = j * COLS, end = k + COLS; k < end; ++k) {
+          for (let c = 0; c < 3; ++c) {
+            data[at++] = encoded[min(4096, round(4096 * PAINT[c] * (AMBIENT + gain * lit.planes[c][k])))];
+          }
+          data[at++] = 255;
+        }
+      }
+      patch.putImageData(pixels, 0, 0);
+      const {w, s, floor} = view, scale = s * 4.7 / (4.7 + WALL);
+      ctx.drawImage(patch.canvas, w / 2 - scale * COLS * CELL / 2, floor - s + scale * (1 - ROWS * CELL),
+        scale * COLS * CELL, scale * ROWS * CELL);
+      return shadows && shadows.yaw === yaw ? {peak: lit.peak, mean: lit.mean} : null;
+    }
 
     function build(w, h) {
       canvas.width = w;
@@ -207,8 +271,9 @@
         return {x: w / 2 + (x * cos(yaw) + z * sin(yaw)) * scale,
           y: floor - s + scale * (1 - y), depth};
       };
+      const room = surface(w, h);
+      backdrop(room, w, h, s, floor, floor - s + s * 4.7 / (4.7 + WALL));
       const base = surface(w, h);
-      backdrop(base, w, h, s, floor);
       stand(base, project, s);
       const leaves = surface(w, h);
       const branches = tree.map(({a, b, size, variation}) => ({
@@ -244,7 +309,7 @@
         return {...p, facing: cos(angle), side: sin(angle),
           visibility: .18 + .82 * seed() ** 1.6};
       });
-      return {base, mask, sources, s, w, h, floor, spill: surface(w, h)};
+      return {room, base, mask, sources, s, w, h, floor, spill: surface(w, h)};
     }
 
     function illuminate(rgb) {
@@ -303,9 +368,12 @@
       selection = selectedIndex;
       const ratio = min(2, window.devicePixelRatio || 1);
       const w = round(canvas.clientWidth * ratio), h = round(canvas.clientHeight * ratio);
-      if (!w || !h) return;
+      if (!w || !h) return null;
       if (!view || view.w !== w || view.h !== h) view = build(w, h);
-      const {base, s, floor, sources} = view;
+      const {room, base, s, floor, sources} = view;
+      ctx.drawImage(room.canvas, 0, 0);
+      const reading = paintWall(rgb);
+      if (wallOnly) return reading;
       ctx.drawImage(base.canvas, 0, 0);
       illuminate(rgb);
       const top = {x: w / 2, y: floor - 1.89 * s};
@@ -321,6 +389,7 @@
         ctx.lineWidth = ratio * 1.6;
         ctx.stroke();
       }
+      return reading;
     }
 
     function orbit(angle) {
@@ -339,7 +408,20 @@
         orbit(drag.yaw + (e.clientX - drag.start) * 2 * PI / canvas.clientWidth);
       }
     });
-    canvas.addEventListener('lostpointercapture', () => { drag = null; });
-    return {draw, reset: () => orbit(0)};
+    canvas.addEventListener('lostpointercapture', () => {
+      drag = null;
+      castShadows();
+      if (onShadows) onShadows();
+    });
+    castShadows();
+    return {
+      draw,
+      reset() {
+        orbit(0);
+        castShadows();
+        if (onShadows) onShadows();
+      },
+      showWallOnly(on) { wallOnly = on; }
+    };
   };
 })();

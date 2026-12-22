@@ -93,6 +93,15 @@ main {
   color: var(--muted); font-size: .8rem; pointer-events: none;
 }
 
+.stage { position: relative; }
+.wallbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
+  padding: 10px 14px; border-top: 1px solid var(--line);
+}
+.lux { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.lux strong { display: inline-block; min-width: 4.6em; color: var(--text); font-weight: 600; }
+.lux div + div { margin-top: 3px; }
+
 /* LED inspector */
 .inspector { display: flex; flex-direction: column; }
 .inspector .panelhead { justify-content: space-between; }

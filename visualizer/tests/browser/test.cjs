@@ -54,7 +54,7 @@ async function main() {
   ok(fs.existsSync(PAGE), 'Build first: python3 visualizer/build.py');
   const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
   const html = fs.readFileSync(PAGE, 'utf8');
-  for (const name of ['studio.css', 'tree.js', 'simulator.js', 'inspector.js', 'studio.js', 'DATA']) {
+  for (const name of ['studio.css', 'wall.js', 'tree.js', 'simulator.js', 'inspector.js', 'studio.js', 'DATA']) {
     ok(!html.includes('/* ' + name + ' */'), 'bundle still has placeholder for ' + name);
   }
   ok(!/<(script|link|img)[^>]+(src|href)=/i.test(html), 'bundle references an external file');
@@ -78,6 +78,10 @@ async function main() {
   await page.addInitScript(SPY);
   await page.goto(pathToFileURL(PAGE).href);
   await page.waitForFunction(() => window.__draws.length >= 2);
+  // Wall shadows are worked out in the background. Wait, so later images are repeatable.
+  const shadowsReady = () => page.waitForFunction(() =>
+    document.getElementById('luxPeak').textContent.endsWith('lux'), null, {timeout: 30000});
+  await shadowsReady();
 
   // ---- Step 1: scripts present and wired
   eq(await page.evaluate(() => [typeof simulate, typeof createTree, typeof createInspector, typeof model]),
@@ -223,8 +227,23 @@ async function main() {
   await page.mouse.up();
   ok(await treeImage() !== before, 'drag orbits the tree');
   eq(await frame(), 10, 'orbit leaves the playhead');
+  eq(await $('luxPeak').textContent(), '…', 'no wall reading while shadows are out of date');
+  const stale = await treeImage();
+  await shadowsReady();
+  ok(await treeImage() !== stale, 'letting go updates the shadows');
   await $('reset').click();
   eq(await treeImage(), before, 'reset restores the view');
+  ok((await $('luxPeak').textContent()).endsWith('lux'), 'reset has its reading straight away');
+
+  // Wall-only view hides the tree and leaves the reading alone.
+  const reading = await $('luxPeak').textContent();
+  await $('wallOnly').click();
+  eq(await $('wallOnly').getAttribute('aria-pressed'), 'true', 'wall-only pressed');
+  ok(await treeImage() !== before, 'wall-only view differs');
+  eq(await $('luxPeak').textContent(), reading, 'wall-only keeps the reading');
+  await page.screenshot({path: path.join(OUT, 'wall-only.png')});
+  await $('withTree').click();
+  eq(await treeImage(), before, 'tree and wall view returns');
 
   // Resize while paused repaints the same frame.
   const draws = (await pairedDraws()).len;
@@ -267,6 +286,7 @@ async function main() {
     p = await at(f);
     eq(p.px.filter(lit).length, 0, 'dark frame ' + f);
     eq(await $('pwm').textContent(), '0%', 'star off at frame ' + f);
+    eq(await $('luxPeak').textContent(), '0 lux', 'no wall light at frame ' + f);
   }
   const dark = {current: await $('current').textContent(), scale: await $('scale').textContent()};
   ok(await sel(0) && (await detail()).includes('RGB 0, 0, 0 → 0, 0, 0'), 'dark LED 1 detail ' + await detail());

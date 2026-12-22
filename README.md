@@ -49,5 +49,7 @@ Open `visualizer/XMASTREE.html` directly from disk. It needs no server or networ
 - Each scene is a 211 × 1 GIF: 210 tree LEDs, then the star. WLED's Image effect plays it from a saved preset, with no companion computer.
 - Frames have a 40 ms delay. WLED's speed slider can slow a scene from the previewed speed but can't make it faster.
 - The layout estimates 33 wraps between heights of 0.30 and 1.70 m, taken from photos. Colour, brightness and timing are estimates too.
+- The wall behind the tree is matte cream, 60 cm from the centre pole. `visualizer/wall.js` adds up direct light from each LED (120° beam) and the star, and shades it with the modelled branches. Other walls, the floor and bounced light are left out.
+- The wall uses one fixed exposure so scenes can be compared. Its lux figures were fitted to RAW photos of the real tree and should be within about 1.5 times. They assume full brightness on the tree's controls.
 
 Generated GIFs, HTML bundles and hardware data stay out of version control.

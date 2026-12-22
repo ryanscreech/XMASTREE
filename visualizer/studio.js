@@ -61,7 +61,7 @@
     return art;
   }
 
-  const tree = createTree($('tree'), model.leds);
+  const tree = createTree($('tree'), model.leds, () => { if (output) draw(); });
   const inspector = createInspector($('leds'), model.leds, selectLed);
   const seek = $('seek');
   let show, data, count, frame, raw, output, energy;
@@ -107,7 +107,11 @@
     draw();
   }
   function draw() {
-    tree.draw(output.rgb,selected);
+    const wall = tree.draw(output.rgb,selected);
+    // Two significant figures at most: the model is not good enough for more.
+    const lux = v => !v ? '0' : v < .005 ? '<0.01' : v < .095 ? v.toFixed(2) : v < 9.5 ? v.toFixed(1) : String(Math.round(v));
+    $('luxPeak').textContent = wall ? lux(wall.peak)+' lux' : '…';
+    $('luxMean').textContent = wall ? lux(wall.mean)+' lux' : '…';
     inspector.draw(output.rgb,selected,mode);
     const detail = $('detail');
     if (selected < 0) {
@@ -218,6 +222,12 @@
     mode = id;
     pressed('map',id==='map');
     pressed('strip',id==='strip');
+    draw();
+  };
+  for (const id of ['withTree','wallOnly']) $(id).onclick = () => {
+    tree.showWallOnly(id==='wallOnly');
+    pressed('withTree',id==='withTree');
+    pressed('wallOnly',id==='wallOnly');
     draw();
   };
   $('export').onclick = () => {

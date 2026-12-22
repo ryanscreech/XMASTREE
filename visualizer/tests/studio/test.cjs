@@ -12,14 +12,15 @@ async function check() {
   const dir = fs.mkdtempSync(path.join(tmpdir(),'studio-test-'));
   let browser;
   try {
-    for (const name of ['studio.js','studio.html','shows.py','helpers.py','layout.py','build.py','simulator.js']) {
+    for (const name of ['studio.js','studio.html','shows.py','helpers.py','layout.py','build.py','simulator.js','wall.js']) {
       fs.copyFileSync(path.resolve(__dirname,'../..',name),path.join(dir,name));
     }
     const write = (name,body)=>fs.writeFileSync(path.join(dir,name),body);
     write('studio.css','canvas{max-width:220px} #wave{height:20px}');
     write('tree.js',`
       window.createTree = () => ({
-        draw(rgb,id) {window.last = {rgb,id};},
+        draw(rgb,id) {window.last = {rgb,id}; return {peak:1.234,mean:.0321};},
+        showWallOnly(on) {window.wallOnlyShown = on;},
         reset() {window.didReset = true;}
       });
     `);
@@ -74,6 +75,13 @@ async function check() {
       assert.equal(download.suggestedFilename(),show.id+'.gif');
       assert.deepEqual(fs.readFileSync(await download.path()),fs.readFileSync(path.join(dir,'exports',show.id+'.gif')));
     }
+    assert.equal(await page.textContent('#luxPeak'),'1.2 lux');
+    assert.equal(await page.textContent('#luxMean'),'0.03 lux');
+    await click('wallOnly');
+    assert.equal(await page.evaluate(()=>wallOnlyShown),true);
+    assert.equal(await page.getAttribute('#withTree','aria-pressed'),'false');
+    await click('withTree');
+    assert.equal(await page.evaluate(()=>wallOnlyShown),false);
     await click('reset');
     assert(await page.evaluate(()=>window.didReset));
     const before = await page.evaluate(()=>window.paints);
