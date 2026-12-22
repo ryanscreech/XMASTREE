@@ -188,8 +188,8 @@ def load_scene(path):
         raise ValueError(f'{path.name}: NAME must be non-empty text')
     if not isinstance(description, str):
         raise ValueError(f'{path.name}: DESCRIPTION must be text')
-    if type(seconds) is not int or not 1 <= seconds <= 20:
-        raise ValueError(f'{path.name}: SECONDS must be a whole number from 1 to 20')
+    if type(seconds) is not int or not 1 <= seconds <= 30:
+        raise ValueError(f'{path.name}: SECONDS must be a whole number from 1 to 30')
     if not isinstance(colors, (tuple, list)) or not colors or not all(
             isinstance(c, str) and re.fullmatch(r'[0-9a-fA-F]{6}', c) for c in colors):
         raise ValueError(f'{path.name}: COLORS must be one or more 6-digit hex colours without #')

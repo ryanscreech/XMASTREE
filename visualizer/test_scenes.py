@@ -148,7 +148,7 @@ class CheckTests(unittest.TestCase):
         self.assertFails(scene_source(colors="'ff0000', '#00ff00'"), 'colour')
         self.assertFails(scene_source(colors="'ff0000', '00ff0'"), 'colour')
         self.assertFails(scene_source(seconds=0), 'SECONDS')
-        self.assertFails(scene_source(seconds=21), 'SECONDS')
+        self.assertFails(scene_source(seconds=31), 'SECONDS')
         self.assertFails(scene_source(seconds=True), 'SECONDS')
         self.assertFails(scene_source(seconds=2.0), 'SECONDS')
 

@@ -8,7 +8,7 @@ Each `<slug>.py` in this folder adds a show. The file name is the slug: lowercas
 |---|---|---|
 | `NAME` | text | Non-empty. Unique, ignoring case, among all shows. |
 | `DESCRIPTION` | text | Shown under the show name. |
-| `SECONDS` | int | 1 to 20. |
+| `SECONDS` | int | 1 to 30. |
 | `COLORS` | tuple of 6-digit hex strings | No `#`. One or more. Each colour gets its own ramp of levels. |
 | `pattern(t, leds, seeds)` | function | `t` runs from 0 up to, not including, 1 over the loop. Return `(pixels, star)`. |
 
