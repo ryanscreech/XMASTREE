@@ -2,6 +2,8 @@ from star_rise import COLORS, SECONDS, STAGES, State, between, ease, rush, scene
 
 NAME = 'Star Rise - Whole Wake-Up'
 DESCRIPTION = 'All six stages squeezed into 20 seconds, to preview the order. Not for the tree.'
+SEQUENCE = 'Star Rise'
+PREVIEW_ONLY = True
 
 
 def state(t):

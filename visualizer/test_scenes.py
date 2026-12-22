@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import build
 import check_scene
 import shows
 
@@ -49,6 +50,51 @@ class Folder:
     def write(self, stem, source):
         (self.path / (stem + '.py')).write_text(source)
         return self.path / (stem + '.py')
+
+
+
+class FinishingTests(unittest.TestCase):
+    def test_palette_boundary(self):
+        with Folder() as folder:
+            for n in (96, 97):
+                source = scene_source(colors=','.join(["'ff0000'"] * n))
+                path = folder.write('palette', source)
+                fails, _ = check_scene.check('palette', folder.path)
+                self.assertEqual(bool(fails), n == 97)
+                if n == 97:
+                    with self.assertRaisesRegex(ValueError, '96'):
+                        shows.load_scene(path)
+
+    def test_invalid_stage(self):
+        with Folder() as folder:
+            folder.write('a', scene_source() + '\nSTAGE = 1\n')
+            with self.assertRaisesRegex(ValueError, 'STAGE'):
+                shows.all_shows(folder.path)
+
+    def test_interrupted_publish(self):
+        with Folder() as folder:
+            root = folder.path
+            stage = root/'staging'
+            for dest in (root, stage):
+                (dest/'exports').mkdir(parents=True)
+                for name in ('exports/a.gif', 'exports/manifest.json', 'XMASTREE.html'):
+                    (dest/name).write_text(dest.name)
+            (root/'exports/old.gif').write_text('keep')
+            (stage/'exports/new.gif').write_text('new')
+            replace = Path.replace
+
+            def interrupt(path, target):
+                if path == stage/'XMASTREE.html':
+                    raise KeyboardInterrupt
+                return replace(path, target)
+
+            with patch.object(build, 'HERE', root), patch.object(build, 'EXPORTS', root/'exports'), \
+                    patch.object(Path, 'replace', interrupt), self.assertRaises(KeyboardInterrupt):
+                build.publish(stage)
+            for name in ('exports/a.gif', 'exports/manifest.json', 'XMASTREE.html'):
+                self.assertEqual((root/name).read_text(), root.name)
+            self.assertEqual((root/'exports/old.gif').read_text(), 'keep')
+            self.assertFalse((root/'exports/new.gif').exists())
 
 
 class LoaderTests(unittest.TestCase):

@@ -16,10 +16,20 @@
     </svg>
     <div>XMASTREE<small>Light studio</small></div>
   </div>
-  <button id="info" title="About this offline model"><i></i> Offline preview <span data-icon="info"></span></button>
-  <button id="export" class="btn gold"><span data-icon="download"></span>Export GIF</button>
+  <button id="info" aria-label="About this offline model" title="About this offline model"><i></i> Offline preview <span data-icon="info"></span></button>
+  <button id="export" class="btn gold"><span data-icon="download"></span>Original GIF</button>
 </header>
 <main>
+  <div class="picker">
+    <input id="search" type="search" placeholder="Find a scene" aria-label="Find a scene">
+    <select id="group" aria-label="Scene group"><option value="">All scenes</option><option value="*">Favourites</option></select>
+    <button id="back" aria-label="Previous scene" data-icon="prev"></button>
+    <strong id="title"></strong>
+    <button id="forward" aria-label="Next scene" data-icon="next"></button>
+    <button id="favourite" aria-label="Favourite current scene" data-icon="star"></button>
+    <button id="sequence" hidden>Play sequence</button>
+  </div>
+  <span id="empty" hidden>No matching scenes. Try another group or search.</span>
   <nav id="shows" aria-label="Choose a show"></nav>
   <div class="views">
     <section class="panel scene">
@@ -39,37 +49,54 @@
         </div>
       </div>
     </section>
-    <section class="panel inspector">
-      <div class="panelhead"><h2>LED inspector</h2>
-        <div class="segment"><button id="strip" aria-pressed="true">Strip</button><button id="map" aria-pressed="false">Unrolled</button></div>
-      </div>
-      <div class="matrix"><canvas id="leds" tabindex="0" aria-label="210 LEDs from bottom to top. Select with pointer or arrow keys. Escape clears selection."></canvas></div>
-      <div id="detail"></div>
-      <div class="stats">
-        <div title="Modelled controller and strip draw, excluding star"><span data-icon="bolt"></span>WLED estimate<strong><span id="current"></span><small> / 1500 mA</small></strong><div class="meter"><b></b></div></div>
-        <div title="Digital brightness retained after limiting"><span data-icon="gauge"></span>Output scale<strong id="scale"></strong><div class="meter"><b></b></div></div>
-        <div title="Modelled star PWM, separate from the digital limiter"><span data-icon="star"></span>Star duty<strong id="pwm"></strong><div class="meter"><b></b></div></div>
-      </div>
-    </section>
+    <div class="desk">
+      <section class="panel mixer" aria-label="Scene controls">
+        <div class="panelhead"><h2>Playback</h2><small id="meta"></small></div>
+        <section class="player" aria-label="Playback">
+          <div class="controls">
+            <button id="prev" title="Previous frame (←)" aria-label="Previous frame"><span data-icon="prev"></span></button>
+            <button id="play" class="gold" aria-label="Pause"></button>
+            <button id="next" title="Next frame (→)" aria-label="Next frame"><span data-icon="next"></span></button>
+          </div>
+          <div class="time" id="elapsed"></div>
+          <div class="timeline">
+            <canvas id="wave"></canvas>
+            <input type="range" id="seek" min="0" value="0" aria-label="Show frame">
+          </div>
+          <div class="time" id="duration"></div>
+          <div class="modes">
+            <select id="speed" aria-label="Preview speed" title="Preview speed only"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+            <button id="loop" aria-pressed="true" title="Loop preview" aria-label="Loop preview"><span data-icon="repeat"></span></button>
+          </div>
+        </section>
+        <div id="desc"></div>
+        <div id="settings">
+          <div class="palettehead"><h2>Palette</h2><div id="swatches" aria-label="Tree colours" role="img"></div></div>
+          <div class="slider"><label for="treeTune">Tree brightness</label><input id="treeTune" type="range" min="0" max="150"><output id="treeValue" for="treeTune"></output></div>
+          <div class="slider"><label for="hueTune">Tree hue</label><input id="hueTune" type="range" min="-180" max="180"><output id="hueValue" for="hueTune"></output></div>
+          <div class="slider"><label for="starTune">Star brightness</label><input id="starTune" type="range" min="0" max="150"><output id="starValue" for="starTune"></output></div>
+          <div class="actions">
+            <button id="restore">Reset palette</button>
+            <button id="adjusted" class="gold">Save adjusted GIF</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div title="Modelled controller and strip draw, excluding star"><span data-icon="bolt"></span>WLED estimate<strong><span id="current"></span><small> / 1500 mA</small></strong><div class="meter"><b></b></div></div>
+          <div title="Digital brightness retained after limiting"><span data-icon="gauge"></span>Output scale<strong id="scale"></strong><div class="meter"><b></b></div></div>
+          <div title="Modelled star PWM, separate from the digital limiter"><span data-icon="star"></span>Star duty<strong id="pwm"></strong><div class="meter"><b></b></div></div>
+        </div>
+        <small id="summary"></small>
+      </section>
+      <details id="layout" class="panel inspector">
+        <summary>LED layout</summary>
+        <div class="panelhead"><h2>LED inspector</h2>
+          <div class="segment"><button id="strip" aria-pressed="true">Strip</button><button id="map" aria-pressed="false">Unrolled</button></div>
+        </div>
+        <div class="matrix"><canvas id="leds" tabindex="0" aria-label="210 LEDs from bottom to top. Select with pointer or arrow keys. Escape clears selection."></canvas></div>
+        <div id="detail"></div>
+      </details>
+    </div>
   </div>
-  <section class="panel player" aria-label="Playback">
-    <div class="controls">
-      <button id="prev" title="Previous frame (←)" aria-label="Previous frame"><span data-icon="prev"></span></button>
-      <button id="play" class="gold" aria-label="Pause"></button>
-      <button id="next" title="Next frame (→)" aria-label="Next frame"><span data-icon="next"></span></button>
-    </div>
-    <div class="time" id="elapsed"></div>
-    <div class="timeline">
-      <canvas id="wave"></canvas>
-      <input type="range" id="seek" min="0" value="0" aria-label="Show frame">
-    </div>
-    <div class="time" id="duration"></div>
-    <div class="modes">
-      <select id="speed" aria-label="Preview speed" title="Preview speed only"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-      <button id="loop" aria-pressed="true" title="Loop preview" aria-label="Loop preview"><span data-icon="repeat"></span></button>
-    </div>
-  </section>
-  <footer><span id="desc"></span><span id="meta"></span></footer>
 </main>
 <dialog id="about" aria-labelledby="aboutTitle">
   <form method="dialog"><button aria-label="Close"><span data-icon="close"></span></button></form>
@@ -85,7 +112,7 @@
   <p>The wall is matte cream, 60 cm behind the centre pole. Its brightness uses one fixed exposure, so scenes can be compared with each other. Your screen can't show how bright the real room would be.</p>
   <p>The lux figures were fitted to photos of the real tree and should be within about 1.5 times. The exception is the star, which reads too bright on the lower half of the wall. The figures assume full brightness on the tree's controls. The shadows come from the modelled branches, so they won't match yours, and colours may land on a different side. Other walls, the floor and light bounced around the room are left out. Shadows update when you let go after rotating.</p>
   <h3>Export and timing</h3>
-  <p>Export GIF saves the selected loop as 211 × 1 pixels, exactly as generated. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 40 ms (25 fps), so a GIF player runs slower than this preview. Speed and loop controls affect only the preview. The tree's speed slider can only slow a show down from the speed previewed here.</p>
+  <p>Original GIF saves the selected loop as 211 × 1 pixels, exactly as generated. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 40 ms (25 fps), so a GIF player runs slower than this preview. Speed and loop controls affect only the preview. The tree's speed slider can only slow a show down from the speed previewed here.</p>
   <p>Use Space to play or pause, ← and → to step when the page has focus and Escape to clear a selection. Focus the inspector to navigate LEDs with the arrow keys.</p>
 </dialog>
 <script>/* simulator.js */</script>

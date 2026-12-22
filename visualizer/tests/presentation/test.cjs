@@ -106,7 +106,7 @@ function measure() {
     vw, scrollWidth: document.documentElement.scrollWidth, problems, canvases,
     seek: document.getElementById('seek').getBoundingClientRect().width,
     count: controls.length, shows: document.querySelectorAll('#shows > button').length,
-    scene: rect(document.querySelector('.scene')), inspector: rect(document.querySelector('.inspector')),
+    scene: rect(document.querySelector('.scene')), mixer: rect(document.querySelector('.mixer')),
   };
 }
 
@@ -157,23 +157,29 @@ async function run() {
       await page.waitForTimeout(300);
       await page.screenshot({path: path.join(out, vp.name + '.png'), fullPage: true});
 
+      assert.equal(await page.locator('#leds').isVisible(),false);
+      for (const id of ['treeTune','starTune','hueTune','seek']) {
+        assert.ok(await page.locator('#'+id).isVisible());
+      }
+      await page.locator('#layout summary').click();
+      await page.locator('#leds').waitFor({state:'visible'});
       const m = await page.evaluate(measure);
       const where = vp.name + ' ' + vp.width + '×' + vp.height;
       assert.deepEqual(external, [], where + ': external requests');
       assert.deepEqual(errors, [], where + ': console errors');
       assert.ok(m.scrollWidth <= m.vw, where + ': horizontal scroll ' + m.scrollWidth + ' > ' + m.vw);
       assert.deepEqual(m.problems, [], where + ': unreachable controls');
-      assert.ok(m.seek >= 0.5 * Math.min(m.vw, 1200) - 40, where + ': seek bar squeezed to ' + Math.round(m.seek) + ' px');
+      assert.ok(m.seek >= m.mixer.width - 34, where + ': seek bar squeezed to ' + Math.round(m.seek) + ' px');
       assert.ok(m.shows >= 6, where + ': expected at least six show buttons, found ' + m.shows);
       for (const [id, c] of Object.entries(m.canvases)) {
         assert.ok(c.before[0] > 0 && c.before[1] > 0, where + ': #' + id + ' has no size');
         assert.deepEqual(c.after, c.before, where + ': #' + id + ' box follows its bitmap size');
       }
       if (vp.name === 'desktop') {
-        assert.ok(Math.abs(m.scene.top - m.inspector.top) < 2 && m.inspector.left >= m.scene.right - 1,
+        assert.ok(Math.abs(m.scene.top - m.mixer.top) < 2 && m.mixer.left >= m.scene.right - 1,
           where + ': panels should sit side by side');
       } else {
-        assert.ok(m.inspector.top >= m.scene.bottom - 1, where + ': panels should stack');
+        assert.ok(m.mixer.top >= m.scene.bottom - 1, where + ': panels should stack');
       }
 
       const rings = await focusRing(page);

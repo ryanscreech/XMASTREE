@@ -23,6 +23,7 @@ const context = {
 let downloaded;
 function element() {
   return {
+    value:"",add:noop,querySelector(){return this.children[1].children[0];},
     children:[],dataset:{},style:{setProperty:noop},getContext:()=>context,
     append(...els){this.children.push(...els);},
     addEventListener(type,fn){this['on'+type]=fn;},
@@ -39,7 +40,7 @@ const doc = Object.assign(element(),{
 });
 let draw, select, resize, tick, now=0;
 const scope = {
-  document:doc, Uint8Array, Blob, URL, atob, setTimeout:noop, model:frames,
+  Option:class {},document:doc, Uint8Array, Blob, URL, atob, setTimeout:noop, model:frames,
   matchMedia:()=>({matches:true}), performance:{now:()=>now},
   requestAnimationFrame:fn=>{tick=fn;return 1;},
   cancelAnimationFrame:()=>{tick=null;},
@@ -101,6 +102,20 @@ async function verify() {
   assert.equal(tick,null);
   doc.onkeydown({key:'ArrowLeft',target:{matches:()=>true}});
   assert.equal(c.seek.value,c.seek.max);
+  // File order differs from stage order. Skip the preview and stop after stage two.
+  Object.assign(frames.shows[0],{sequence:'Test',stage:2});
+  Object.assign(frames.shows[1],{sequence:'Test',previewOnly:true});
+  Object.assign(frames.shows[2],{sequence:'Test',stage:1,once:true});
+  c.shows.children[1].click();
+  assert.equal(c.export.disabled,true);
+  c.sequence.click();
+  assert.equal(c.title.textContent,frames.shows[2].name);
+  assert.equal(c.loop['aria-pressed'],'false');
+  tick(now+=4100);
+  assert.equal(c.title.textContent,frames.shows[0].name);
+  tick(now+=4100);
+  assert.equal(c.seek.value,c.seek.max);
+  assert.equal(tick,null);
   console.log('6 shows passed deterministic playback, seeks, selection, redraw and download checks.');
 }
 verify().catch(e=>{console.error(e);process.exitCode=1;});

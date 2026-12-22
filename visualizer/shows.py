@@ -2,7 +2,8 @@
 
 from base64 import b64encode
 from io import BytesIO
-from math import sin, tau
+from functools import partial
+from math import sin, tau, isfinite
 from pathlib import Path
 import importlib.util
 import re
@@ -113,8 +114,17 @@ SHOWS = [
 ]
 
 
+def validate_level(value, where):
+    if type(value) not in (int, float) or (type(value) is float and not isfinite(value)):
+        raise ValueError(f'{where} must be finite, got {value!r}')
+    if not 0 <= value <= 255:
+        raise ValueError(f'{where} outside 0-255: {value!r}')
+
+
 def indexed_frames(pattern, seconds, colors, leds):
     # A fixed palette leaves room for 64 star levels and multiple colour ramps.
+    if not 1 <= len(colors) <= (256 - STAR_STEPS) // 2:
+        raise ValueError("COLORS needs 1 to 96 colours for usable ramps")
     steps = (256 - STAR_STEPS) // len(colors)
     palette = bytearray()
     for hue in colors:
@@ -128,15 +138,25 @@ def indexed_frames(pattern, seconds, colors, leds):
     frames = []
     count = seconds * FPS
     for tick in range(count):
-        pixels, star = pattern(tick / count, leds, seeds)
+        try:
+            pixels, star = pattern(tick / count, leds, seeds)
+            if len(pixels) != WIDTH - 1:
+                raise ValueError(f'expected {WIDTH - 1} LED values, got {len(pixels)}')
+        except Exception as error:
+            raise ValueError(f'pattern at frame {tick}: {error}') from error
         row = bytearray()
-        for hue, peak in pixels:
-            if not (0 <= hue < len(colors) and 0 <= peak <= 255):
-                raise ValueError(f'Pixel {hue!r}, {peak!r} is outside the palette')
+        for index, pixel in enumerate(pixels, 1):
+            where = f'frame {tick}, LED {index}'
+            try:
+                hue, peak = pixel
+            except (TypeError, ValueError) as error:
+                raise ValueError(f'{where}: expected (hue index, peak)') from error
+            if type(hue) is not int or not 0 <= hue < len(colors):
+                raise ValueError(f'{where}: invalid hue index {hue!r}')
+            validate_level(peak, f'{where}: peak')
             level = round(peak * (steps - 1) / 255)
             row.append(hue * steps + level if level else 0)
-        if not 0 <= star <= 255:
-            raise ValueError(f'Star level {star!r} is outside 0-255')
+        validate_level(star, f'frame {tick}: star')
         row.append(256 - STAR_STEPS + round(star * (STAR_STEPS - 1) / 255))
         frames.append(bytes(row))
     return bytes(palette), frames
@@ -193,8 +213,23 @@ def load_scene(path):
     if not isinstance(colors, (tuple, list)) or not colors or not all(
             isinstance(c, str) and re.fullmatch(r'[0-9a-fA-F]{6}', c) for c in colors):
         raise ValueError(f'{path.name}: COLORS must be one or more 6-digit hex colours without #')
+    if len(colors) > (256 - STAR_STEPS) // 2:
+        raise ValueError(f'{path.name}: COLORS cannot exceed 96 colours')
+    sequence = getattr(module, 'SEQUENCE', None)
+    stage = getattr(module, 'STAGE', None)
+    if sequence is not None and (not isinstance(sequence, str) or not sequence.strip()):
+        raise ValueError(f'{path.name}: SEQUENCE must be non-empty text')
+    if stage is not None and (not sequence or type(stage) is not int or stage < 1):
+        raise ValueError(f'{path.name}: STAGE needs a positive integer and SEQUENCE')
+    once = getattr(module, 'ONE_SHOT', False)
+    preview = getattr(module, 'PREVIEW_ONLY', False)
+    if type(once) is not bool or type(preview) is not bool:
+        raise ValueError(f'{path.name}: ONE_SHOT and PREVIEW_ONLY must be booleans')
     if not callable(pattern):
         raise ValueError(f'{path.name}: pattern must be a function')
+    # Keep the six-field contract and isolate metadata even on imported functions.
+    pattern = partial(pattern)
+    pattern.metadata = dict(sequence=sequence, stage=stage, once=once, previewOnly=preview)
     return path.stem, name, description, seconds, pattern, tuple(colors)
 
 
@@ -203,33 +238,40 @@ def all_shows(folder=SCENES):
     found = [(show, 'built-in') for show in SHOWS]
     if folder.is_dir():
         found += [(load_scene(path), path.name) for path in sorted(folder.glob('*.py'))]
-    slugs, names = {}, {}
+    slugs, names, stages = {}, {}, {}
     for show, source in found:
         slug, name = show[0], show[1]
         if slug in slugs:
             raise ValueError(f'{source}: slug {slug!r} is already used by {slugs[slug]}')
         if name.casefold() in names:
             raise ValueError(f'{source}: name {name!r} is already used by {names[name.casefold()]}')
+        meta = getattr(show[4], 'metadata', {})
+        if meta.get('stage'):
+            key = meta['sequence'], meta['stage']
+            if key in stages:
+                raise ValueError(f'{source}: duplicate stage {key} in {stages[key]}')
+            stages[key] = source
         slugs[slug] = source
         names[name.casefold()] = source
     return [show for show, _ in found]
 
 
-def generate(scenes=SHOWS):
+def generate(scenes=SHOWS, destination=None):
     leds = layout()
     if len(leds) != WIDTH - 1:
         raise ValueError('Expected 210 tree LEDs')
-    EXPORTS.mkdir(exist_ok=True)
+    destination = destination or EXPORTS
+    destination.mkdir(exist_ok=True)
     shows = []
     for slug, name, description, seconds, pattern, colors in scenes:
         try:
             frames_and_palette = indexed_frames(pattern, seconds, colors, leds)
+            gif, frames = export_gif(*frames_and_palette)
         except Exception as error:
             raise ValueError(f'scene {slug!r} failed: {error}') from error
-        gif, frames = export_gif(*frames_and_palette)
-        (EXPORTS / (slug + '.gif')).write_bytes(gif)
+        (destination / (slug + '.gif')).write_bytes(gif)
         shows.append(dict(id=slug, name=name, description=description,
-                          fps=FPS, frames=encode(frames), gif=encode(gif)))
+                          colors=colors, fps=FPS, frames=encode(frames), gif=encode(gif), **getattr(pattern, 'metadata', {})))
     return shows
 
 

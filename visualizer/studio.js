@@ -79,10 +79,13 @@
     const duration = document.createElement('small');
     const preview = decode(item.frames);
     duration.textContent = seconds(preview.length/frameSize/item.fps);
+    if (item.previewOnly) duration.textContent += ' · Preview only';
+    else if (item.once) duration.textContent += ' · Once';
+    button.dataset.caption = duration.textContent;
     label.append(duration);
     button.append(thumbnail(preview),label);
     button.title = item.description;
-    button.addEventListener('click',()=>{choose(i);setHash(item.id);});
+    button.addEventListener('click',()=>{choose(i);});
     $('shows').append(button);
     return button;
   });
@@ -158,12 +161,126 @@
       ctx.fillRect(x,(height-h)/2,3,h);
     }
   }
-  function choose(i) {
-    show = model.shows[i];
+  const favourites = new Set();
+  try {
+    for (const id of JSON.parse(localStorage.getItem('tree.favourites') || '[]')) favourites.add(id);
+  } catch {} // Private file views may only support session favourites.
+  const group = item => item.sequence || (item.id.endsWith('-bright') ? 'Bright' :
+    item.id==='calibration' ? 'Diagnostics' : 'Standalone');
+  for (const name of new Set(model.shows.map(group))) $('group').add(new Option(name,name));
+  let visible = [];
+  function filter() {
+    const query = $('search').value.trim().toLowerCase();
+    const category = $('group').value;
+    visible = [];
+    buttons.forEach((button,i)=>{
+      const item = model.shows[i];
+      const match = !category || (category==='*' ? favourites.has(item.id) : category===group(item));
+      button.hidden = !match || !item.name.toLowerCase().includes(query);
+      if (!button.hidden) visible.push(i);
+      button.querySelector('small').textContent = (favourites.has(item.id) ? '★ ' : '') + button.dataset.caption;
+    });
+    $('empty').hidden = !!visible.length;
+    $('back').disabled = $('forward').disabled = !visible.length;
+    pressed('favourite',favourites.has(show.id));
+  }
+  $('search').oninput = $('group').onchange = filter;
+  $('favourite').onclick = ()=>{
+    if (favourites.has(show.id)) favourites.delete(show.id);
+    else favourites.add(show.id);
+    try { localStorage.setItem('tree.favourites',JSON.stringify([...favourites])); } catch {}
+    filter();
+  };
+  function move(step) {
+    let index = visible.indexOf(model.shows.indexOf(show));
+    if (index<0 && step<0) index=0;
+    choose(visible[(index+step+visible.length)%visible.length]);
+  }
+  $('back').onclick = ()=>move(-1);
+  $('forward').onclick = ()=>move(1);
+
+  // Rotate the six RGB hue sectors, preserving channel extrema before gain.
+  function transform(bytes, offset, star, tune) {
+    const gain = (star ? tune.star : tune.tree)/100;
+    let [r,g,b] = bytes.subarray(offset,offset+3);
+    const hi = Math.max(r,g,b), lo = Math.min(r,g,b), d = hi-lo;
+    if (!star && tune.hue && d) {
+      const sector = hi===r ? (g-b)/d : hi===g ? 2+(b-r)/d : 4+(r-g)/d;
+      const h = (sector+12+tune.hue/60)%6;
+      const mid = lo+d*(1-Math.abs(h%2-1));
+      [r,g,b] = [[hi,mid,lo],[mid,hi,lo],[lo,hi,mid],[lo,mid,hi],[mid,lo,hi],[hi,lo,mid]][Math.floor(h)];
+    }
+    bytes.set([r,g,b].map(v=>Math.min(255,Math.round(v*gain+1e-10))),offset);
+  }
+  const adjustments = new Map();
+  const defaults = {tree:100,star:100,hue:0};
+  function tuneScene() {
+    const tune = adjustments.get(show.id) || defaults;
+    for (const key of Object.keys(defaults)) {
+      $(key+'Tune').value = tune[key];
+      $(key+'Value').textContent = tune[key]+(key==='hue'?'°':'%');
+    }
+    const changed = Object.keys(defaults).some(key=>tune[key]!==defaults[key]);
+    $('adjusted').disabled = show.previewOnly || !changed;
+    $('restore').disabled = !changed;
+    const colours = show.colors.map((hex,i)=>{
+      const rgb = Uint8Array.from(hex.match(/../g),v=>parseInt(v,16));
+      transform(rgb,0,false,tune);
+      return 'rgb('+rgb.join(',')+') '+percent(i/show.colors.length)+' '+percent((i+1)/show.colors.length);
+    });
+    $('swatches').style.background = 'linear-gradient(to right,'+colours.join(',')+')';
     data = decode(show.frames);
-    count = data.length/frameSize;
-    energy = Array.from({length:count},(_,j)=>
-      data.subarray(j*frameSize,(j+1)*frameSize).reduce((s,v)=>s+v*v,0));
+    const totals = {peak:0,sum:0,limited:0,min:1,pwm:0};
+    energy = Array.from({length:count},(_,j)=>{
+      const row = data.subarray(j*frameSize,(j+1)*frameSize);
+      if (changed) for (let k=0;k<frameSize;k+=3) transform(row,k,k===frameSize-3,tune);
+      const result = simulate(row);
+      totals.peak = Math.max(totals.peak,result.demand);
+      totals.sum += result.current;
+      totals.limited += Number(result.scale<1);
+      totals.min = Math.min(totals.min,result.scale);
+      totals.pwm = Math.max(totals.pwm,result.pwm);
+      return row.reduce((s,v)=>s+v*v,0);
+    });
+    $('summary').textContent = 'Simulation · '+totals.peak+' mA peak demand · '+
+      Math.round(totals.sum/count)+' mA mean after limiting · '+totals.limited+'/'+count+
+      ' frames limited · '+percent(totals.min)+' minimum scale · '+percent(totals.pwm)+' peak star PWM';
+    render(Math.floor(position),true);
+    waveform();
+  }
+  for (const key of Object.keys(defaults)) $(key+'Tune').oninput = e=>{
+    adjustments.set(show.id,{...(adjustments.get(show.id)||defaults),[key]:e.target.valueAsNumber});
+    tuneScene();
+  };
+  $('restore').onclick = ()=>{adjustments.delete(show.id); tuneScene();};
+
+  let queue = [];
+  $('sequence').onclick = ()=>{
+    const stages = model.shows.filter(s=>s.sequence===show.sequence && s.stage).sort((a,b)=>a.stage-b.stage);
+    queue = stages.map(s=>model.shows.indexOf(s));
+    choose(queue.shift(),true);
+    play(true);
+  };
+
+  function choose(i, sequencing=false) {
+    if (!sequencing) queue = [];
+    if (show || hashSlug()) setHash(model.shows[i].id);
+    show = model.shows[i];
+    count = atob(show.frames).length/frameSize;
+    loop = !sequencing && !show.once;
+    pressed('loop',loop);
+    $('title').textContent = show.name+(show.previewOnly?' · Preview only':'');
+    $('sequence').hidden = !show.sequence || !model.shows.some(s=>s.sequence===show.sequence && s.stage);
+    $('export').disabled = !!show.previewOnly;
+    filter();
+    if (buttons[i].hidden) {
+      $('search').value = $('group').value = '';
+      filter();
+    }
+    const list = $('shows');
+    const top = buttons[i].offsetTop;
+    if (top<list.scrollTop || top+buttons[i].offsetHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop = top;
     buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
     $('duration').textContent = seconds(count/show.fps);
     $('desc').textContent = show.description;
@@ -171,15 +288,17 @@
     seek.max = count-1;
     position = 0;
     lastTick = performance.now();
-    render(0,true);
-    waveform();
+    tuneScene();
   }
 
   function tick(now) {
     position += Math.max(0,now-lastTick)*rate*show.fps/1000;
     lastTick = now;
     if (position >= count && !loop) {
-      goTo(count-1);
+      if (queue.length) {
+        choose(queue.shift(),true);
+        request = requestAnimationFrame(tick);
+      } else goTo(count-1);
       return;
     }
     position %= count;
@@ -210,7 +329,7 @@
   $('prev').onclick = () => goTo(frame-1);
   $('next').onclick = () => goTo(frame+1);
   $('play').onclick = () => play(!playing);
-  $('loop').onclick = () => pressed('loop',loop=!loop);
+  $('loop').onclick = () => {queue=[]; pressed('loop',loop=!loop);};
   $('speed').onchange = e => {
     lastTick = performance.now();
     rate = Number(e.target.value);
@@ -236,11 +355,19 @@
     tree.showDarkRoom(darkRoom);
     draw();
   };
-  $('export').onclick = () => {
-    const file = new Blob([decode(show.gif)],{type:'image/gif'});
+  $('export').onclick = ()=>download(false);
+  $('adjusted').onclick = ()=>download(true);
+  function download(adjusted) {
+    if (show.previewOnly) return;
+    const bytes = decode(show.gif);
+    if (adjusted) {
+      const tune = adjustments.get(show.id);
+      for (let i=0;i<256;i++) transform(bytes,13+i*3,i>=model.starStart,tune);
+    }
+    const file = new Blob([bytes],{type:'image/gif'});
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = show.id+'.gif';
+    link.download = show.id+(adjusted?'-adjusted':'')+'.gif';
     document.body.append(link);
     link.click();
     link.remove();

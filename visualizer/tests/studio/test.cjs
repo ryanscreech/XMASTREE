@@ -43,6 +43,7 @@ async function check() {
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{ if (/^https?:/.test(r.url())) errors.push(r.url()); });
     await page.goto(pathToFileURL(path.join(dir,'XMASTREE.html')).href);
+    await page.locator('#layout summary').click();
     const frame = ()=>page.locator('#seek').evaluate(el=>el.valueAsNumber);
     const click = id=>page.locator('#'+id).click();
     const manifest = JSON.parse(fs.readFileSync(path.join(dir,'exports/manifest.json')));

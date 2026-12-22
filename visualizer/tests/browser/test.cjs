@@ -128,8 +128,8 @@ async function main() {
       manifest.map((_, n) => String(n === i)), show.id + ' aria-pressed');
     eq(await frame(), 0, show.id + ' starts at frame 0');
     eq(await $('seek').evaluate(el => Number(el.max)), show.frames - 1, show.id + ' seek range');
-    await $('prev').click(); eq(await frame(), show.frames - 1, show.id + ' prev wraps when looping');
-    await $('next').click(); eq(await frame(), 0, show.id + ' next wraps when looping');
+    await $('prev').click(); eq(await frame(), show.once ? 0 : show.frames - 1, show.id + ' previous boundary');
+    await $('next').click(); eq(await frame(), show.once ? 1 : 0, show.id + ' next boundary');
     await seekTo(100); eq(await frame(), 100, show.id + ' seek');
     await $('next').click(); eq(await frame(), 101, show.id + ' next');
     await $('prev').click(); eq(await frame(), 100, show.id + ' prev');
@@ -183,6 +183,9 @@ async function main() {
   await page.keyboard.press('Space'); eq(await label(), 'Pause', 'Space plays');
   await page.keyboard.press('Space'); eq(await label(), 'Play', 'Space pauses');
 
+  eq(await $('leds').isVisible(),false,'LED layout starts collapsed');
+  await page.locator('#layout summary').click();
+  await $('leds').scrollIntoViewIfNeeded();
   // Inspector keyboard selection, isolated from the page shortcuts.
   await seekTo(10);
   await $('leds').focus();
@@ -202,6 +205,7 @@ async function main() {
   // Pointer selection in both modes, then mode rendering.
   for (const mode of ['strip', 'map']) {
     await $(mode).click();
+    await $('leds').scrollIntoViewIfNeeded();
     eq(await $(mode).getAttribute('aria-pressed'), 'true', mode + ' pressed');
     for (const target of [0, 209]) {
       const pt = await page.evaluate(([mode, i]) => {
@@ -329,6 +333,11 @@ async function main() {
     return fs.readFileSync(file);
   };
   for (const [i, show] of manifest.entries()) {
+    if (show.previewOnly) {
+      await page.locator('#shows button').nth(i).click();
+      ok(await $('export').isDisabled(), 'preview-only scene');
+      continue;
+    }
     const buf = await grab(i, 'plain');
     eq(buf.length, show.bytes, show.id + ' byte length');
     eq(sha(buf), show.sha256, show.id + ' SHA-256 matches manifest');
@@ -341,13 +350,14 @@ async function main() {
   await $('leds').focus(); await page.keyboard.press('End');
   await $('speed').selectOption('2'); await $('map').click();
   for (const [i, show] of manifest.entries()) {
+    if (show.previewOnly) continue;
     const buf = await grab(i, 'perturbed');
     eq(sha(buf), show.sha256, show.id + ' unchanged after orbit, selection, speed and mode');
   }
 
   // Decoder check in Python: frame count, size, delays, loop, decoded pixels against the model frames.
   const modelFrames = path.join(OUT, 'model-frames.json');
-  fs.writeFileSync(modelFrames, JSON.stringify(await page.evaluate(() => model.shows.map(s => ({id: s.id, frames: s.frames})))));
+  fs.writeFileSync(modelFrames, JSON.stringify(await page.evaluate(() => model.shows.filter(s=>!s.previewOnly).map(s => ({id: s.id, frames: s.frames})))));
   const decoded = JSON.parse(execFileSync('python3', ['-B', '-c', `
 import json, sys, base64
 from PIL import Image, ImageSequence
@@ -365,6 +375,7 @@ for s in frames:
 print(json.dumps(out))
 `, JSON.stringify(downloads), modelFrames]).toString());
   for (const show of manifest) {
+    if (show.previewOnly) continue;
     const d = decoded[show.id];
     eq(d.size, [211, 1], show.id + ' is 211 × 1');
     eq(d.n, show.frames, show.id + ' frame count');
@@ -374,12 +385,76 @@ print(json.dumps(out))
   }
   fs.writeFileSync(path.join(OUT, 'decoded.json'), JSON.stringify(decoded, null, 2));
 
+  await page.locator('#layout summary').click();
+  eq(await $('leds').isVisible(),false,'layout closes');
+  ok(await $('treeTune').isVisible(),'palette stays visible');
+  // Tuning must leave the unadjusted download and compressed image data alone.
+  await page.locator('#shows button').first().click();
+  const tune = (key,value)=>$(key+'Tune').evaluate((el,v)=>{
+    el.value = v;
+    el.dispatchEvent(new Event('input'));
+  },value);
+  const rgb = ()=>page.evaluate(()=>Array.from(window.__draws.at(-1).rgb));
+  const original = await rgb();
+  const swatches = ()=>$('swatches').evaluate(el=>el.style.background);
+  const colours = await swatches();
+  ok(colours.includes('gradient'),'palette swatches');
+  await tune('star',0);
+  eq(await swatches(),colours,'star leaves tree colours alone');
+  eq((await rgb()).slice(0,630),original.slice(0,630),'star independent');
+  eq((await rgb()).slice(630),[0,0,0],'star off');
+  await tune('tree',50);
+  await tune('hue',120);
+  ok(await swatches()!==colours,'palette updates');
+  ok((await rgb()).some((v,i)=>i<630 && v!==original[i]),'tree changes');
+  const [adjusted] = await Promise.all([page.waitForEvent('download'),$('adjusted').click()]);
+  eq(adjusted.suggestedFilename(),'rising-gold-adjusted.gif','adjusted name');
+  const edited = fs.readFileSync(await adjusted.path());
+  const source = await grab(0,'tuned');
+  eq(sha(source),manifest[0].sha256,'tuning preserves original');
+  eq(edited.subarray(781),source.subarray(781),'unchanged compressed stream');
+  for(let i=13;i<781;i+=3) {
+    const [r,g,b] = source.subarray(i,i+3);
+    eq([...edited.subarray(i,i+3)],i<589?[b,r,g].map(v=>Math.round(v/2)):[0,0,0],'palette entry '+i);
+  }
+  await $('restore').click();
+  eq(await rgb(),original,'reset restores original frame');
+
+  for (const slug of ['clockwork-christmas','southern-storm']) {
+    await page.locator('#shows button').nth(manifest.findIndex(m=>m.id===slug)).click();
+    await seekTo(slug==='southern-storm'?188:76);
+    console.log(slug,await $('summary').textContent());
+    for (const mode of ['normal','darkRoom','wallOnly']) {
+      if (mode!=='normal') await $(mode).click();
+      await $('tree').screenshot({path:path.join(OUT,slug+'-'+mode+'.png')});
+      if (mode==='darkRoom') await $('darkRoom').click();
+    }
+    await $('withTree').click();
+  }
+
+  await page.setViewportSize({width:390,height:844});
+  await $('favourite').click();
+  await $('group').selectOption('*');
+  eq(await page.locator('#shows button:visible').count(),1,'favourites filter');
+  await $('group').selectOption('Star Rise');
+  await $('search').fill('Morning');
+  await $('forward').click();
+  eq(await page.evaluate(()=>location.hash),'#star-rise-6','filtered navigation');
+  await $('sequence').click();
+  for (let stage=1;stage<=6;stage++) {
+    await page.waitForFunction(n=>location.hash==='#star-rise-'+n,stage);
+    await seekTo(837);
+    await $('play').click();
+  }
+  await page.waitForFunction(()=>document.querySelector('#play').title.startsWith('Play'));
+  eq(await frame(),839,'sequence holds final frame');
+
   eq(external, [], 'external requests');
   eq(errors, [], 'console errors');
   const version = browser.version();
   await browser.close();
   console.log(`Integration: Chromium ${version} passed ${checks} checks offline ` +
-    `(${manifest.length} shows, transport, keyboard, pointer, orbit, calibration, ${manifest.length * 2} downloads, decoder).`);
+    `(${manifest.length} shows, transport, keyboard, pointer, orbit, calibration, ${Object.keys(downloads).length * 2 + 2} downloads, decoder).`);
   console.log('  star-only ' + JSON.stringify(starOnly) + ' · dark ' + JSON.stringify(dark));
   console.log('  artifacts: ' + OUT);
 }

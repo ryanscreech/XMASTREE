@@ -4,13 +4,12 @@ With no slugs, checks every file in scenes/. Exit 1 when anything fails, 0 when 
 are only warnings. Works from any folder. Built-in slugs can be named too.
 """
 from io import BytesIO
-from math import isfinite
 import sys
 
 from PIL import Image, ImageSequence
 
 import shows
-from helpers import WIDTH, stagger
+from helpers import WIDTH
 from layout import layout
 
 GIF_LIMIT = 300_000  # bytes; larger GIFs load slowly from the controller's storage
@@ -41,35 +40,11 @@ def check(slug, folder=shows.SCENES):
         return [str(error)], warns
 
     leds = layout()
-    seeds = stagger(211)
     count = seconds * shows.FPS
-    for tick in range(count):
-        try:
-            pixels, star = pattern(tick / count, leds, seeds)
-        except Exception as error:
-            return [f'pattern raised {type(error).__name__} at frame {tick}: {error}'], warns
-        if len(pixels) != len(leds):
-            return [f'pattern returned {len(pixels)} LED values, expected {len(leds)}'], warns
-        for index, pixel in enumerate(pixels):
-            try:
-                hue, peak = pixel
-            except (TypeError, ValueError):
-                return [f'LED {index + 1} must return (hue index, peak) at frame {tick}'], warns
-            if type(hue) is not int or not 0 <= hue < len(colors):
-                return [f'hue index {hue!r} at LED {index + 1} is outside 0-{len(colors) - 1}'], warns
-            if not isinstance(peak, (int, float)) or not isfinite(peak):
-                return [f'peak {peak!r} at LED {index + 1} is not finite'], warns
-            if not 0 <= peak <= 255:
-                return [f'peak {peak} at LED {index + 1} is outside 0-255'], warns
-        if not isinstance(star, (int, float)) or not isfinite(star):
-            return [f'star level {star!r} is not finite at frame {tick}'], warns
-        if not 0 <= star <= 255:
-            return [f'star level {star} at frame {tick} is outside 0-255'], warns
-
     try:
         palette, rows = shows.indexed_frames(pattern, seconds, colors, leds)
         gif, rgb = shows.export_gif(palette, rows)
-    except ValueError as error:
+    except Exception as error:
         return [f'export failed: {error}'], warns
 
     with Image.open(BytesIO(gif)) as image:
@@ -87,7 +62,7 @@ def check(slug, folder=shows.SCENES):
     jumps = [sum(abs(a - b) for a, b in zip(frames[i - 1], frames[i])) for i in range(len(frames))]
     if len(frames) > 1:
         seam, steps = jumps[0], jumps[1:]
-        if seam > 1.1 * max(steps):
+        if not getattr(pattern, "metadata", {}).get("once") and seam > 1.1 * max(steps):
             warns.append(f'seam: loop jump {seam} is bigger than any step ({max(steps)})')
         if sum(steps) / len(steps) < STATIC_CHANGE:
             warns.append(f'static: frames change by {sum(steps) / len(steps):.0f} in total, under {STATIC_CHANGE}')

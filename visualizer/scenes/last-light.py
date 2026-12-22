@@ -4,6 +4,7 @@ from helpers import bell, stagger, wave
 
 NAME = 'Last Light'
 DESCRIPTION = 'Comets spiral up and pull a sunset into the star. Embers fall, three last chases, then gold and dark. Plays once.'
+ONE_SHOT = True
 SECONDS = 27
 COLORS = ('ff9a30', 'ff6410', 'ff2a0c', 'ff2470', '8636ff', '2a48ff', 'ffcb80', '14ff46')
 CANDLE, AMBER, EMBER, ROSE, VIOLET, NIGHT, GLOW, GREEN = range(8)
