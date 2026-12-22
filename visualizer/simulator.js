@@ -6,7 +6,7 @@
   const LEDS = 210;
   const STAR = LEDS * 3;
   const CONTROLLER_MA = 120;
-  const STRIP_BUDGET_MA = 680 - CONTROLLER_MA;
+  const STRIP_BUDGET_MA = 1500 - CONTROLLER_MA;
   const LED_MA = 55;
   const PWM_PERIOD = 4096; // ESP32 at 80 MHz, 19,531 Hz, 12-bit LEDC
 

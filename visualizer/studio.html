@@ -36,7 +36,7 @@
       <div class="matrix"><canvas id="leds" tabindex="0" aria-label="210 LEDs from bottom to top. Select with pointer or arrow keys. Escape clears selection."></canvas></div>
       <div id="detail"></div>
       <div class="stats">
-        <div title="Modelled controller and strip draw, excluding star"><span data-icon="bolt"></span>WLED estimate<strong><span id="current"></span><small> / 680 mA</small></strong><div class="meter"><b></b></div></div>
+        <div title="Modelled controller and strip draw, excluding star"><span data-icon="bolt"></span>WLED estimate<strong><span id="current"></span><small> / 1500 mA</small></strong><div class="meter"><b></b></div></div>
         <div title="Digital brightness retained after limiting"><span data-icon="gauge"></span>Output scale<strong id="scale"></strong><div class="meter"><b></b></div></div>
         <div title="Modelled star PWM, separate from the digital limiter"><span data-icon="star"></span>Star duty<strong id="pwm"></strong><div class="meter"><b></b></div></div>
       </div>
@@ -68,7 +68,7 @@
   <h3>Estimated geometry</h3>
   <p>210 LEDs wrap the centre pole 33 times between 0.30 and 1.70 m. LED 1 is at the bottom. Branches, glow, winding direction and viewing angle are estimates. Use the inspector for individual channel values.</p>
   <h3>Predicted output</h3>
-  <p>Both panels use the same decoded GIF frame, with colour gamma 2.2, full brightness and the 680 mA WLED limiter. The WLED estimate includes the controller and strip, and excludes the separate PWM star. These figures are estimates.</p>
+  <p>Both panels use the same decoded GIF frame, with colour gamma 2.2, full brightness and the 1500 mA WLED limiter. The WLED estimate includes the controller and strip, and excludes the separate PWM star. These figures are estimates.</p>
   <h3>Export and timing</h3>
   <p>Export GIF saves the selected loop as 211 × 1 pixels, exactly as generated. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 40 ms (25 fps), so a GIF player runs slower than this preview. Speed and loop controls affect only the preview. The tree's speed slider can only slow a show down from the speed previewed here.</p>
   <p>Use Space to play or pause, ← and → to step when the page has focus and Escape to clear a selection. Focus the inspector to navigate LEDs with the arrow keys.</p>

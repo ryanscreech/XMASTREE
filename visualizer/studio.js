@@ -138,7 +138,7 @@
     $('current').title = output.demand+' mA before limiting';
     $('scale').textContent = percent(output.scale);
     $('pwm').textContent = percent(output.pwm);
-    const bars = [output.current/680,output.scale,output.pwm];
+    const bars = [output.current/1500,output.scale,output.pwm];
     document.querySelectorAll('.meter b').forEach((bar,i)=>bar.style.width=percent(bars[i]));
   }
 

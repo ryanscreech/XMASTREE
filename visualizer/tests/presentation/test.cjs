@@ -44,7 +44,7 @@ names.forEach((name, i) => {
 });
 const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
 set('detail', 'LED 210 · 1.70 m · RGB 255, 180, 40 → 255, 120, 12');
-set('current', '680'); set('scale', '86%'); set('pwm', '100%');
+set('current', '1500'); set('scale', '86%'); set('pwm', '100%');
 set('elapsed', '0:12'); set('duration', '1:04');
 set('desc', 'Fixture description long enough to wrap across a narrow phone screen without pushing the page sideways.');
 set('meta', 'Frame 504 / 2688 · 42 fps nominal');

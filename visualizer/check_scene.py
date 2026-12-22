@@ -14,7 +14,7 @@ from helpers import WIDTH, stagger
 from layout import layout
 
 GIF_LIMIT = 300_000  # bytes; larger GIFs load slowly from the controller's storage
-BUDGET_MA = 680  # WLED power limit in the tree setup
+BUDGET_MA = 1500  # WLED power limit in the tree setup
 BASE_MA = 120 + 210  # controller plus strip standby, before colour draw
 GAMMA = bytes(round(255 * (v / 255) ** 2.2) for v in range(256))  # WLED colour gamma
 ROW = WIDTH * 3

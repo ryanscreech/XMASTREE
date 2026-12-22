@@ -41,4 +41,4 @@ def pattern(t, leds, seeds):
     return pixels, 90
 ```
 
-Run `python3 visualizer/check_scene.py warm-glow`. Failures stop the scene from building. Warnings (seam jump, power over 680 mA, nearly static, GIF over 300 kB) do not.
+Run `python3 visualizer/check_scene.py warm-glow`. Failures stop the scene from building. Warnings (seam jump, power over 1500 mA, nearly static, GIF over 300 kB) do not.

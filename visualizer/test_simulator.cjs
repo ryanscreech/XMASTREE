@@ -47,24 +47,24 @@ test('sparse RGB at both strip endpoints, repeated seek and input preservation',
 });
 
 test('uniform white matches plan fixtures with the controller added and star unaffected', () => {
-  // Encoded values map to 7, 8, 13 and 255 after gamma, before the limiter.
+  // Encoded values map to 7, 26, 33 and 255 after gamma, before the limiter.
   for (const [input, demand, amount, output] of [
-    [50, 647, 255, 7], [52, 692, 250, 9], [66, 918, 179, 9], [255, 11880, 13, 13],
+    [50, 647, 255, 7], [90, 1507, 254, 27], [100, 1824, 207, 27], [255, 11880, 30, 31],
   ]) {
     assert.deepEqual(simulate(frame(input, 128)), {
-      rgb: frame(output, 56), demand, current: Math.min(demand, 680),
+      rgb: frame(output, 56), demand, current: Math.min(demand, 1500),
       scale: amount / 255, pwm: 899 / 4096,
     });
   }
 });
 
 test('WLED caps its estimate even when the limiter rounds back to 255', () => {
-  const source = frame().fill(255, 0, 18); // six white LEDs
-  for (const [blue, demand, amount] of [[64, 680, 255], [91, 681, 255], [125, 683, 254]]) {
-    source.set([255, 64, blue], 18);
+  const source = frame().fill(255, 0, 63); // 21 white LEDs
+  for (const [blue, demand, amount] of [[165, 1500, 255], [176, 1501, 255], [220, 1506, 254]]) {
+    source.set([128, 128, blue], 63);
     const result = simulate(source);
     assert.equal(result.demand, demand);
-    assert.equal(result.current, 680);
+    assert.equal(result.current, 1500);
     assert.equal(result.scale, amount / 255);
   }
 });
@@ -72,12 +72,12 @@ test('WLED caps its estimate even when the limiter rounds back to 255', () => {
 test('only channels strictly above the hue threshold get the low bit set', () => {
   const source = frame();
   const expected = frame();
-  for (let i = 0; i < 630; i += 3) {
+  for (let i = 0; i < 510; i += 3) { // 170 LEDs
     source.set([255, 136, 137], i); // gamma gives [255, 64, 65], threshold 64
-    expected.set([25, 6, 7], i);
+    expected.set([73, 18, 19], i);
   }
   assert.deepEqual(simulate(source), {
-    rgb: expected, demand: 6127, current: 680, scale: 24 / 255, pwm: 0,
+    rgb: expected, demand: 5023, current: 1500, scale: 72 / 255, pwm: 0,
   });
 });
 

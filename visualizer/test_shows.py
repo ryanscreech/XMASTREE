@@ -69,7 +69,7 @@ class ShowTests(unittest.TestCase):
                     row = rgb[offset:offset + 633]
                     self.assertEqual(len(set(row[-3:])), 1)
                     stars.add(row[-1])
-                    self.assertLess(330 + sum(row[:-3].translate(gamma)) * 55 / 765, 680)
+                    self.assertLess(330 + sum(row[:-3].translate(gamma)) * 55 / 765, 1500)
                 self.assertGreater(len(stars), 1)
 
     def test_calibration_holds_and_physical_order(self):
