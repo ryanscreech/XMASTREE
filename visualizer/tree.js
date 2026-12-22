@@ -160,7 +160,7 @@
     }
   }
 
-  function star(ctx, x, y, size, level, yaw) {
+  function star(ctx, x, y, size, level, yaw, darkRoom) {
     ctx.save();
     ctx.translate(x, y);
     const power = sqrt(level / 255);
@@ -181,7 +181,7 @@
     for (let i = 0; i < 10; ++i) {
       const t = (i + 1) % 10;
       const highlight = [1, .65, .94, .42, .78, .52, 1, .62, .98, .5][i];
-      const f = highlight * (.27 + power);
+      const f = highlight * ((darkRoom ? .03 : .27) + power);
       const g = ctx.createLinearGradient(0, 0, ...tips[i % 2 ? t : i]);
       g.addColorStop(0, 'rgb(' + 450*f + ',' + 336*f + ',' + 190*f + ')');
       g.addColorStop(1, 'rgb(' + 370*f + ',' + 222*f + ',' + 60*f + ')');
@@ -194,7 +194,9 @@
       ctx.fill();
       ctx.strokeStyle = power > 0 ? '#ffe5a5' : '#886639';
       ctx.lineWidth = size * .018;
+      ctx.globalAlpha = darkRoom ? min(1, .06 + power) : 1;
       ctx.stroke();
+      ctx.globalAlpha = 1;
     }
     if (level) {
       ctx.globalCompositeOperation = 'lighter';
@@ -210,7 +212,7 @@
     const tree = growTree();
     const rows = Array.from({length: 33}, () => []);
     for (const led of leds) rows[led.row].push(led);
-    let yaw = 0, drag, view, last, selection = -1, wallOnly = false;
+    let yaw = 0, drag, view, last, selection = -1, wallOnly = false, darkRoom = false;
 
     // Shadows depend on how the tree is turned, not on the canvas size. The front
     // view is kept so that a reset is instant.
@@ -292,6 +294,12 @@
       }
       leaves.resetTransform();
       base.drawImage(leaves.canvas, 0, 0);
+      if (darkRoom) {
+        // Leave a near-black silhouette. Needles then show only the light added later.
+        base.globalCompositeOperation = 'source-atop';
+        base.fillStyle = 'rgba(3,4,4,.96)';
+        base.fillRect(0, 0, w, h);
+      }
 
       // Cache needle reflectance separately. Black pixels outside the crown
       // prevent the reflected colour from filling the surrounding room.
@@ -377,7 +385,7 @@
       ctx.drawImage(base.canvas, 0, 0);
       illuminate(rgb);
       const top = {x: w / 2, y: floor - 1.89 * s};
-      star(ctx, top.x, top.y, .116 * s, rgb[630], yaw);
+      star(ctx, top.x, top.y, .116 * s, rgb[630], yaw, darkRoom);
       const chosen = selectedIndex === 210 ? top : sources[selectedIndex];
       if (chosen) {
         ctx.beginPath();
@@ -421,7 +429,8 @@
         castShadows();
         if (onShadows) onShadows();
       },
-      showWallOnly(on) { wallOnly = on; }
+      showWallOnly(on) { wallOnly = on; },
+      showDarkRoom(on) { darkRoom = on; view = null; }
     };
   };
 })();

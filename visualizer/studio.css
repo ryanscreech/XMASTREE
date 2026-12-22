@@ -102,6 +102,8 @@ main {
 .lux strong { display: inline-block; min-width: 4.6em; color: var(--text); font-weight: 600; }
 .lux div + div { margin-top: 3px; }
 
+.wallbar .lux { margin-left: auto; }
+
 /* LED inspector */
 .inspector { display: flex; flex-direction: column; }
 .inspector .panelhead { justify-content: space-between; }

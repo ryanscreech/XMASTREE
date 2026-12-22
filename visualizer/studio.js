@@ -230,6 +230,12 @@
     pressed('wallOnly',id==='wallOnly');
     draw();
   };
+  let darkRoom = false;
+  $('darkRoom').onclick = () => {
+    pressed('darkRoom',darkRoom=!darkRoom);
+    tree.showDarkRoom(darkRoom);
+    draw();
+  };
   $('export').onclick = () => {
     const file = new Blob([decode(show.gif)],{type:'image/gif'});
     const link = document.createElement('a');

@@ -245,6 +245,14 @@ async function main() {
   await $('withTree').click();
   eq(await treeImage(), before, 'tree and wall view returns');
 
+  // Dark room blackens the branches, keeps the lux reading and undoes cleanly.
+  await $('darkRoom').click();
+  eq(await $('darkRoom').getAttribute('aria-pressed'), 'true', 'dark room pressed');
+  ok(await treeImage() !== before, 'dark room changes the picture');
+  eq(await $('luxPeak').textContent(), reading, 'dark room keeps the reading');
+  await $('darkRoom').click();
+  eq(await treeImage(), before, 'normal branches return');
+
   // Resize while paused repaints the same frame.
   const draws = (await pairedDraws()).len;
   await page.setViewportSize({width: 1100, height: 800});
@@ -287,6 +295,18 @@ async function main() {
     eq(p.px.filter(lit).length, 0, 'dark frame ' + f);
     eq(await $('pwm').textContent(), '0%', 'star off at frame ' + f);
     eq(await $('luxPeak').textContent(), '0 lux', 'no wall light at frame ' + f);
+    // With every light off, dark-room branches are near black and darker than the green ones.
+    const crown = () => $('tree').evaluate(c => {
+      const d = c.getContext('2d').getImageData(c.width * .45, c.height * .55, c.width * .1, c.height * .2).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+      return sum / (d.length / 4 * 3);
+    });
+    const green = await crown();
+    await $('darkRoom').click();
+    const black = await crown();
+    await $('darkRoom').click();
+    ok(black < 8 && green > 2 * black, 'dark branches ' + black.toFixed(1) + ' against ' + green.toFixed(1));
   }
   const dark = {current: await $('current').textContent(), scale: await $('scale').textContent()};
   ok(await sel(0) && (await detail()).includes('RGB 0, 0, 0 → 0, 0, 0'), 'dark LED 1 detail ' + await detail());

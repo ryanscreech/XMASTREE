@@ -32,6 +32,7 @@
       </div>
       <div class="wallbar">
         <div class="segment"><button id="withTree" aria-pressed="true">Tree and wall</button><button id="wallOnly" aria-pressed="false">Wall only</button></div>
+        <button id="darkRoom" aria-pressed="false" title="Show the branches black until the lights reach them">Dark room</button>
         <div class="lux" title="Modelled light on the wall from the tree and star, fitted to photos. Expect it within about 1.5 times. Peak is the brightest 12 cm patch. Average covers 4 m of wall.">
           <div>Wall light <span class="badge">From photos ±50%</span></div>
           <div>Peak <strong id="luxPeak">…</strong> Average <strong id="luxMean">…</strong></div>
@@ -78,6 +79,8 @@
   <p>210 LEDs wrap the centre pole 33 times between 0.30 and 1.70 m. LED 1 is at the bottom. Branches, glow, winding direction and viewing angle are estimates. Use the inspector for individual channel values.</p>
   <h3>Predicted output</h3>
   <p>Both panels use the same decoded GIF frame, with colour gamma 2.2, full brightness and the 1500 mA WLED limiter. The WLED estimate includes the controller and strip, and excludes the separate PWM star. These figures are estimates.</p>
+  <h3>Dark room</h3>
+  <p>Dark room turns off the green branch colour, so the tree is black until its lights reach it. It changes only the picture, not the lights or the lux figures.</p>
   <h3>Wall light</h3>
   <p>The wall is matte cream, 60 cm behind the centre pole. Its brightness uses one fixed exposure, so scenes can be compared with each other. Your screen can't show how bright the real room would be.</p>
   <p>The lux figures were fitted to photos of the real tree and should be within about 1.5 times. The exception is the star, which reads too bright on the lower half of the wall. The figures assume full brightness on the tree's controls. The shadows come from the modelled branches, so they won't match yours, and colours may land on a different side. Other walls, the floor and light bounced around the room are left out. Shadows update when you let go after rotating.</p>

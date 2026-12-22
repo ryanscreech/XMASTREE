@@ -21,6 +21,7 @@ async function check() {
       window.createTree = () => ({
         draw(rgb,id) {window.last = {rgb,id}; return {peak:1.234,mean:.0321};},
         showWallOnly(on) {window.wallOnlyShown = on;},
+        showDarkRoom(on) {window.darkRoomShown = on;},
         reset() {window.didReset = true;}
       });
     `);
@@ -82,6 +83,11 @@ async function check() {
     assert.equal(await page.getAttribute('#withTree','aria-pressed'),'false');
     await click('withTree');
     assert.equal(await page.evaluate(()=>wallOnlyShown),false);
+    for (const on of [true,false]) {
+      await click('darkRoom');
+      assert.equal(await page.evaluate(()=>darkRoomShown),on);
+      assert.equal(await page.getAttribute('#darkRoom','aria-pressed'),String(on));
+    }
     await click('reset');
     assert(await page.evaluate(()=>window.didReset));
     const before = await page.evaluate(()=>window.paints);
