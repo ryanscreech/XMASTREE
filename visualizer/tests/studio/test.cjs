@@ -12,7 +12,7 @@ async function check() {
   const dir = fs.mkdtempSync(path.join(tmpdir(),'studio-test-'));
   let browser;
   try {
-    for (const name of ['studio.js','studio.html','shows.py','layout.py','build.py','simulator.js']) {
+    for (const name of ['studio.js','studio.html','shows.py','helpers.py','layout.py','build.py','simulator.js']) {
       fs.copyFileSync(path.resolve(__dirname,'../..',name),path.join(dir,name));
     }
     const write = (name,body)=>fs.writeFileSync(path.join(dir,name),body);
@@ -96,6 +96,23 @@ async function check() {
     await click('next');
     assert.equal(await frame(),manifest.at(-1).frames-1);
     assert.deepEqual(errors,[]);
+    // #slug selects a show on load and on hashchange; unknown slugs fall back to the first.
+    const hashed = await browser.newPage({offline:true, reducedMotion:'reduce'});
+    const pressed = ()=>hashed.$$eval('#shows button',bs=>bs.map(b=>b.getAttribute('aria-pressed')));
+    const pick = slug=>manifest.findIndex(m=>m.id===slug);
+    const url = pathToFileURL(path.join(dir,'XMASTREE.html')).href;
+    await hashed.goto(url+'#candy-cane');
+    assert.deepEqual(await pressed(), manifest.map((m,n)=>String(n===pick('candy-cane'))));
+    await hashed.goto(url+'#no-such-show');
+    assert.equal((await pressed())[0],'true');
+    await hashed.goto(url);
+    assert.equal((await pressed())[0],'true');
+    await hashed.locator('#shows button').nth(pick('aurora')).click();
+    assert.equal(await hashed.evaluate(()=>location.hash),'#aurora');
+    await hashed.evaluate(()=>{location.hash='#calibration';});
+    await hashed.waitForFunction(i=>document.querySelectorAll('#shows button')[i].getAttribute('aria-pressed')==='true',pick('calibration'));
+    assert.deepEqual(await pressed(), manifest.map((m,n)=>String(n===pick('calibration'))));
+    await hashed.close();
     console.log('WebKit',browser.version(),'passed 6 shows, shared draws, replay, focus, resize and GIF bytes.');
   } finally {
     if (browser) await browser.close();

@@ -1,5 +1,7 @@
 # Offline baseline, tree acceptance and connected studio
 
+> **Closed, 22 December 2026.** Task 1 was completed. The connected studio in Tasks 3 to 6 was dropped in favour of adding finished scenes directly. The remaining Task 2 checks are not being pursued as a separate task. Kept as history.
+
 **First task — Claude Code prepares the offline viewer baseline for release. Codex verifies it.** This is the assignment queue as of 16 December 2026. The owner has requested planning and paused feature development.
 
 The owner compared the viewer and example scenes from in front of the tree and accepted it as a usable visualizer. Speed appeared slightly different on some scenes. Strand position and playback timing are both open explanations. Earlier device checks verified file hashes and changing controller frames for five shows and Calibration in slots 5–10. Independent selection with the studio computer offline, long-running behaviour and restart recovery still need checking.

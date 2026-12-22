@@ -2,32 +2,22 @@
 
 from base64 import b64encode
 from io import BytesIO
-from math import cos, exp, sin, tau
+from math import sin, tau
 from pathlib import Path
-from random import Random
+import importlib.util
+import re
 
 from PIL import GifImagePlugin, Image, ImageSequence
 
+from helpers import WIDTH, bell, stagger, wave
 from layout import layout
 
-EXPORTS = Path(__file__).resolve().parent / 'exports'
+HERE = Path(__file__).resolve().parent
+EXPORTS = HERE / 'exports'
+SCENES = HERE / 'scenes'
 FPS = 42  # Nominal WLED scheduler rate, unverified on the physical controller
-DELAY_MS = 20  # A GIF delay below the expected scheduler interval
-WIDTH = 211
+DELAY_MS = 40  # 25 fps GIF delay; 20 ms was expected to leave the WLED speed slider nothing to slow (unverified on the controller)
 STAR_STEPS = 64
-
-
-def wave(turns):
-    return .5 + .5 * cos(tau * turns)
-
-
-def bell(distance, width):
-    return exp(-.5 * (distance / width) ** 2)
-
-
-def stagger(seed):
-    rng = Random(seed)
-    return [(rng.random(), rng.random(), rng.random()) for _ in range(WIDTH - 1)]
 
 
 # Each pattern returns [(hue index, channel peak), ...] in wire order plus a
@@ -141,8 +131,12 @@ def indexed_frames(pattern, seconds, colors, leds):
         pixels, star = pattern(tick / count, leds, seeds)
         row = bytearray()
         for hue, peak in pixels:
+            if not (0 <= hue < len(colors) and 0 <= peak <= 255):
+                raise ValueError(f'Pixel {hue!r}, {peak!r} is outside the palette')
             level = round(peak * (steps - 1) / 255)
             row.append(hue * steps + level if level else 0)
+        if not 0 <= star <= 255:
+            raise ValueError(f'Star level {star!r} is outside 0-255')
         row.append(256 - STAR_STEPS + round(star * (STAR_STEPS - 1) / 255))
         frames.append(bytes(row))
     return bytes(palette), frames
@@ -172,14 +166,67 @@ def encode(raw):
     return b64encode(raw).decode('ascii')
 
 
-def generate():
+REQUIRED = ('NAME', 'DESCRIPTION', 'SECONDS', 'COLORS', 'pattern')
+
+
+def load_scene(path):
+    """Load one scene file into the same tuple as SHOWS. Every error names the file."""
+    path = Path(path)
+    if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', path.stem):
+        raise ValueError(f'{path.name}: file name must be a lowercase slug such as my-scene')
+    spec = importlib.util.spec_from_file_location('scene_' + path.stem.replace('-', '_'), path)
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as error:
+        raise ValueError(f'{path.name}: {type(error).__name__}: {error}') from error
+    missing = [name for name in REQUIRED if not hasattr(module, name)]
+    if missing:
+        raise ValueError(f'{path.name}: missing {", ".join(missing)}')
+    name, description, seconds, colors, pattern = (getattr(module, key) for key in REQUIRED)
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError(f'{path.name}: NAME must be non-empty text')
+    if not isinstance(description, str):
+        raise ValueError(f'{path.name}: DESCRIPTION must be text')
+    if type(seconds) is not int or not 1 <= seconds <= 20:
+        raise ValueError(f'{path.name}: SECONDS must be a whole number from 1 to 20')
+    if not isinstance(colors, (tuple, list)) or not colors or not all(
+            isinstance(c, str) and re.fullmatch(r'[0-9a-fA-F]{6}', c) for c in colors):
+        raise ValueError(f'{path.name}: COLORS must be one or more 6-digit hex colours without #')
+    if not callable(pattern):
+        raise ValueError(f'{path.name}: pattern must be a function')
+    return path.stem, name, description, seconds, pattern, tuple(colors)
+
+
+def all_shows(folder=SCENES):
+    """Built-in shows first, then custom scenes in file-name order."""
+    found = [(show, 'built-in') for show in SHOWS]
+    if folder.is_dir():
+        found += [(load_scene(path), path.name) for path in sorted(folder.glob('*.py'))]
+    slugs, names = {}, {}
+    for show, source in found:
+        slug, name = show[0], show[1]
+        if slug in slugs:
+            raise ValueError(f'{source}: slug {slug!r} is already used by {slugs[slug]}')
+        if name.casefold() in names:
+            raise ValueError(f'{source}: name {name!r} is already used by {names[name.casefold()]}')
+        slugs[slug] = source
+        names[name.casefold()] = source
+    return [show for show, _ in found]
+
+
+def generate(scenes=SHOWS):
     leds = layout()
     if len(leds) != WIDTH - 1:
         raise ValueError('Expected 210 tree LEDs')
     EXPORTS.mkdir(exist_ok=True)
     shows = []
-    for slug, name, description, seconds, pattern, colors in SHOWS:
-        gif, frames = export_gif(*indexed_frames(pattern, seconds, colors, leds))
+    for slug, name, description, seconds, pattern, colors in scenes:
+        try:
+            frames_and_palette = indexed_frames(pattern, seconds, colors, leds)
+        except Exception as error:
+            raise ValueError(f'scene {slug!r} failed: {error}') from error
+        gif, frames = export_gif(*frames_and_palette)
         (EXPORTS / (slug + '.gif')).write_bytes(gif)
         shows.append(dict(id=slug, name=name, description=description,
                           fps=FPS, frames=encode(frames), gif=encode(gif)))

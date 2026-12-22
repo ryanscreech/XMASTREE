@@ -42,7 +42,7 @@ class ShowTests(unittest.TestCase):
                     self.assertEqual(image.info['loop'], 0)
                     self.assertEqual(image.n_frames, seconds * 42)
                     for frame in ImageSequence.Iterator(image):
-                        self.assertEqual(frame.info['duration'], 20)
+                        self.assertEqual(frame.info['duration'], shows.DELAY_MS)
                         self.assertEqual(frame.tile[0].extents, (0, 0, 211, 1))
 
     def test_independent_ffmpeg_decode(self):

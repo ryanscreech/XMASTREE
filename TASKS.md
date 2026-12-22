@@ -1,5 +1,7 @@
 # Studio assignments
 
+> **Closed, 22 December 2026.** The offline viewer was finished and accepted. Nothing below is waiting to be done. It is kept as a record of how the studio was built. See [AGENTS.md](AGENTS.md) for how to work here now.
+
 **First assignment: Claude Code, Task 1 — close the offline viewer baseline.** Read the [current task briefs](docs/connected-studio.md) for the candidate commit, verification, handoffs and dependencies. Codex reviews the candidate. The owner joins the device checks in Task 2.
 
 ## Earlier offline MVP assignments (historical)

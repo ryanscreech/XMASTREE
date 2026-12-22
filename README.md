@@ -2,21 +2,20 @@
 
 An offline studio for designing light shows for 210 tree LEDs and a separate star.
 
-**Offline viewer baseline · 16 December 2026.** The portable page plays six example shows with a shared tree preview and LED inspector, and downloads each show as a GIF. It runs from disk with no server, network, device or household files. Feature development is paused while the connected studio is planned.
+The portable page plays each scene in a shared tree preview and LED inspector, and downloads it as a GIF. It runs from disk with no server, network, device or household files.
 
-## Status
+**Finished, 22 December 2026.** The owner compared the viewer with the real tree and accepted it. The work now is adding scenes. Read [AGENTS.md](AGENTS.md) before changing anything.
 
-- **Software checks.** The show generator, estimated layout, output model, inspector, playback clock, presentation and integrated offline page have automated tests (see below).
-- **Owner acceptance.** The owner compared the viewer and the example scenes from in front of the tree and accepted it as a usable visualizer.
-- **Timing caveat (open).** Speed looked slightly different on some scenes. Strand position and playback timing are both open explanations. Task 2 times five Calibration loops in the viewer and on the tree to separate them.
-- **Six examples.** Rising Gold, Christmas Twinkle, Falling Snow, Aurora, Candy Cane and Calibration. Earlier device checks matched the installed file hashes and saw changing controller frames for all six. Those receipts stay in the private workspace.
-- **Still open on the device.** Selecting a show from Home Assistant with the studio computer offline, the star override and master brightness, behaviour over ten minutes or more, and recovery after a restart. These are unverified until Task 2 reports.
+## Add a scene
 
-## Start here
+Put one file in `visualizer/scenes/`. The [scene notes](visualizer/scenes/README.md) have the format and an example. Then:
 
-This baseline contains the reviewed offline viewer. The [connected studio task briefs](docs/connected-studio.md) cover its release, device acceptance, audition and preset installation.
+```sh
+python3 visualizer/check_scene.py my-scene   # fails on anything the tree can't play, warns about likely flaws
+python3 visualizer/build.py                  # rebuilds visualizer/XMASTREE.html and exports/
+```
 
-Read [AGENTS.md](AGENTS.md) for the shared Claude and Codex workflow and [TASKS.md](TASKS.md) for interfaces, dependencies and acceptance checks. The backlog doesn't start tasks. Wait for an assignment before implementing one.
+Open `visualizer/XMASTREE.html#my-scene` to go straight to it. Six scenes are built in: Rising Gold, Christmas Twinkle, Falling Snow, Aurora, Candy Cane and Calibration.
 
 ## Check a checkout
 
@@ -45,8 +44,10 @@ node visualizer/tests/browser/test.cjs --out /tmp/xmastree-d  # integrated page,
 
 Open `visualizer/XMASTREE.html` directly from disk. It needs no server or network. The generated page, GIFs and test output stay out of Git.
 
-## Target
+## What the preview assumes
 
-The intended browser preview and LED inspector share a playhead. A portable HTML file should work without a server. Shows should eventually play from saved WLED presets without a companion computer. The six exported GIFs are the first candidates. Appearance is owner-accepted; timing and the open device checks above are not yet verified.
+- Each scene is a 211 × 1 GIF: 210 tree LEDs, then the star. WLED's Image effect plays it from a saved preset, with no companion computer.
+- Frames have a 40 ms delay. WLED's speed slider can slow a scene from the previewed speed but can't make it faster.
+- The layout estimates 33 wraps between heights of 0.30 and 1.70 m, taken from photos. Colour, brightness and timing are estimates too.
 
-The layout estimates 33 wraps between heights of 0.30 and 1.70 m. These assumptions can be replaced after physical calibration. All generated GIFs, HTML bundles and hardware data stay out of version control.
+Generated GIFs, HTML bundles and hardware data stay out of version control.

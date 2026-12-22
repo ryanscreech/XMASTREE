@@ -82,7 +82,7 @@ async function main() {
   // ---- Step 1: scripts present and wired
   eq(await page.evaluate(() => [typeof simulate, typeof createTree, typeof createInspector, typeof model]),
     ['function', 'function', 'function', 'object'], 'scripts missing');
-  eq(await page.locator('#shows > button').count(), 6, 'six show buttons');
+  eq(await page.locator('#shows > button').count(), manifest.length, 'one button per show in the manifest');
   eq(await page.evaluate(() => model.shows.map(s => s.id)), manifest.map(m => m.id), 'show order');
 
   const $ = id => page.locator('#' + id);
@@ -328,7 +328,7 @@ print(json.dumps(out))
     const d = decoded[show.id];
     eq(d.size, [211, 1], show.id + ' is 211 × 1');
     eq(d.n, show.frames, show.id + ' frame count');
-    eq(d.delays, [20], show.id + ' 20 ms delays');
+    eq(d.delays, [40], show.id + ' 40 ms delays');
     eq(d.loop, 0, show.id + ' loops forever');
     eq(d.pixels_match, true, show.id + ' decoded pixels equal the preview frames');
   }
@@ -339,7 +339,7 @@ print(json.dumps(out))
   const version = browser.version();
   await browser.close();
   console.log(`Integration: Chromium ${version} passed ${checks} checks offline ` +
-    `(6 shows, transport, keyboard, pointer, orbit, calibration, ${manifest.length * 2} downloads, decoder).`);
+    `(${manifest.length} shows, transport, keyboard, pointer, orbit, calibration, ${manifest.length * 2} downloads, decoder).`);
   console.log('  star-only ' + JSON.stringify(starOnly) + ' · dark ' + JSON.stringify(dark));
   console.log('  artifacts: ' + OUT);
 }

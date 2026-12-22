@@ -82,9 +82,24 @@
     label.append(duration);
     button.append(thumbnail(preview),label);
     button.title = item.description;
-    button.addEventListener('click',()=>choose(i));
+    button.addEventListener('click',()=>{choose(i);setHash(item.id);});
     $('shows').append(button);
     return button;
+  });
+
+  // #<slug> selects a show. A missing or unknown slug falls back to the first show.
+  const hashSlug = () => typeof location === 'undefined' ? '' : location.hash.slice(1);
+  const showIndex = slug => Math.max(0, model.shows.findIndex(item => item.id === slug));
+  function setHash(slug) {
+    try {
+      if (typeof history !== 'undefined') history.replaceState(null,'','#'+slug);
+    } catch (error) {
+      // Some browsers refuse history changes on file:// pages. The show still plays.
+    }
+  }
+  if (typeof window !== 'undefined') window.addEventListener('hashchange',()=>{
+    const i = showIndex(hashSlug());
+    if (model.shows[i] !== show) choose(i);
   });
 
   function selectLed(index) {
@@ -225,7 +240,7 @@
     else return;
     e.preventDefault();
   });
-  choose(0);
+  choose(showIndex(hashSlug()));
   play(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   const observer = new ResizeObserver(()=>{draw();waveform();});
   ['tree','leds','wave'].forEach(id=>observer.observe($(id)));

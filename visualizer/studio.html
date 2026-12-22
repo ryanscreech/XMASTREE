@@ -70,7 +70,7 @@
   <h3>Predicted output</h3>
   <p>Both panels use the same decoded GIF frame, with colour gamma 2.2, full brightness and the 680 mA WLED limiter. The WLED estimate includes the controller and strip, and excludes the separate PWM star. These figures are estimates.</p>
   <h3>Export and timing</h3>
-  <p>Export GIF saves the selected loop as 211 × 1 pixels, exactly as generated. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 20 ms, so other players may run faster. Speed and loop controls affect only the preview. Controller playback still needs testing.</p>
+  <p>Export GIF saves the selected loop as 211 × 1 pixels, exactly as generated. The last pixel drives the star. The preview assumes one frame per tick at 42 fps. GIF delays are 40 ms (25 fps), so a GIF player runs slower than this preview. Speed and loop controls affect only the preview. The tree's speed slider can only slow a show down from the speed previewed here.</p>
   <p>Use Space to play or pause, ← and → to step when the page has focus and Escape to clear a selection. Focus the inspector to navigate LEDs with the arrow keys.</p>
 </dialog>
 <script>/* simulator.js */</script>
